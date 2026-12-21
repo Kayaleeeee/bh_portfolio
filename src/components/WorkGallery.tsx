@@ -1,0 +1,153 @@
+import React, { ReactNode } from "react";
+import { Link, NavLink } from "react-router-dom";
+import styled from "styled-components";
+
+type GalleryProps = {
+  title: string;
+  children: ReactNode;
+};
+
+export const WorkGallery = ({ title, children }: GalleryProps) => (
+  <Gallery>
+    <GalleryHeader>
+      <Identity to="/">
+        Byeonghwi Min
+        <small>Director of Photography</small>
+      </Identity>
+      <nav aria-label="Portfolio">
+        <NavLink to="/commercial">Commercial</NavLink>
+        <NavLink to="/film">Film</NavLink>
+        <NavLink to="/contacts">Contact</NavLink>
+      </nav>
+    </GalleryHeader>
+    <h1>{title}</h1>
+    {children}
+  </Gallery>
+);
+
+type WorkCardProps = {
+  to: string;
+  title: string;
+  src: string;
+  poster?: boolean;
+  wide?: boolean;
+};
+
+export const WorkCard = ({ to, title, src, poster = false, wide = false }: WorkCardProps) => (
+  <Card to={to}>
+    <Picture $poster={poster} $wide={wide}>
+      <img src={src} alt="" loading="lazy" decoding="async" />
+    </Picture>
+    <Caption>{title}</Caption>
+  </Card>
+);
+
+const Gallery = styled.main`
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1800px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: clamp(20px, 3.5vw, 64px) clamp(16px, 2.6vw, 44px) 80px;
+  color: #f5f5f3;
+  font: 14px/1.4 "Helvetica Neue", Arial, sans-serif;
+  h1 {
+    margin: clamp(46px, 7vw, 110px) 0 clamp(26px, 3vw, 48px);
+    font: 400 clamp(42px, 6vw, 92px)/1 Georgia, serif;
+    letter-spacing: -.045em;
+  }
+`;
+
+const GalleryHeader = styled.header`
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: clamp(18px, 2.6vw, 50px);
+  }
+  nav a {
+    padding: 9px 0;
+    color: #b6b6b6;
+    transition: color 180ms ease;
+  }
+  nav a:hover, nav a[aria-current="page"] { color: #fff; }
+  nav a[aria-current="page"] { box-shadow: inset 0 -1px #fff; }
+  @media (max-width: 620px) {
+    flex-direction: column;
+    gap: 14px;
+    nav { gap: 24px; }
+  }
+`;
+
+const Identity = styled(Link)`
+  font: 400 clamp(24px, 2vw, 36px)/1.05 Georgia, serif;
+  letter-spacing: -.035em;
+  small {
+    display: block;
+    margin-top: 8px;
+    font: 11px/1.3 "Helvetica Neue", Arial, sans-serif;
+    letter-spacing: .08em;
+  }
+`;
+
+const Card = styled(Link)`
+  min-width: 0;
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  &:hover img, &:focus-visible img { transform: scale(1.025); }
+  &:hover span, &:focus-visible span { color: #fff; }
+  &:focus-visible { outline: 2px solid white; outline-offset: 4px; }
+`;
+
+const Picture = styled.div<{ $poster: boolean; $wide: boolean }>`
+  overflow: hidden;
+  background: #141414;
+  aspect-ratio: ({ $poster, $wide }) => ($poster ? "7 / 10" : $wide ? "64 / 27" : "16 / 9");
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: ({ $poster }) => ($poster ? "contain" : "cover");
+    transition: transform 550ms ease;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    img { transition: none; }
+    ${Card}:hover img, ${Card}:focus-visible img { transform: none; }
+  }
+`;
+
+const Caption = styled.span`
+  display: block;
+  margin-top: 10px;
+  color: #c9c9c9;
+  overflow-wrap: anywhere;
+  font-size: clamp(12px, 1vw, 15px);
+  transition: color 180ms ease;
+`;
+
+export const WorkGrid = styled.div<{ $film?: boolean }>`
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  column-gap: clamp(12px, 1.2vw, 22px);
+  row-gap: clamp(25px, 2.8vw, 42px);
+  & > * { grid-column: span 2; }
+  ({ $film }) =>
+    $film
+      ? "& > :nth-child(n+4) { grid-column: span 3; }"
+      : "& > :nth-child(5n+1), & > :nth-child(5n+2) { grid-column: span 3; }"
+  @media (max-width: 900px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    & > *, & > :nth-child(n) { grid-column: span 1; }
+  }
+  @media (max-width: 560px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+`;
