@@ -21,7 +21,7 @@ const frames = [
   },
   {
     id: "1129473552", title: "잔나비 — 첫사랑은 안녕히", position: "50%",
-    still: "2072872378-7ed3c4e74627a070a5e059db67adcd6bf6eb1785b6f00d394bd89e35e37e61ac-d",
+    still: "2240187855-edb12a39afc13b0272260ff18ea32baaefb8f7a180858775f0298932dbf7ca69-d",
   },
   {
     id: "1154202271", title: "TXT 범규 — I Love You", position: "50%",
@@ -144,10 +144,7 @@ const Stage = styled.main`
   @media (max-width: 700px) and (orientation: portrait) {
     .frame[data-work="1070415839"] img { object-position: 49% center; }
     .frame[data-work="1154202271"] img { object-position: 34% center; }
-    .frame[data-work="1129473552"] img {
-      object-position: calc(50% + 15vh) center;
-      object-position: calc(50% + 15dvh) center;
-    }
+    .frame[data-work="1129473552"] img { object-position: 44% center; }
     /* Keep the entire silhouette in view. Extend only the top 5% of sky. */
     .frame[data-work="1255082178"] img {
       top: auto;
