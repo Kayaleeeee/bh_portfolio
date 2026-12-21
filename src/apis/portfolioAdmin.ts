@@ -58,7 +58,7 @@ export function parseHome(value: unknown[] | null): HomeFrame[] | null {
   return frames.every(f => f && typeof f.id === "string" && /^\d+$/.test(f.id) &&
     typeof f.title === "string" && f.title.length > 0 && f.title.length <= 300 && safeStill(f.src) &&
     Number.isFinite(f.position) && f.position >= 0 && f.position <= 100 &&
-    (f.mobilePosition === undefined || Number.isFinite(f.mobilePosition) && f.mobilePosition >= 0 && f.mobilePosition <= 100)) &&
+    (f.mobilePosition === undefined || (Number.isFinite(f.mobilePosition) && f.mobilePosition >= 0 && f.mobilePosition <= 100))) &&
     new Set(frames.map(f => f.id)).size === frames.length ? frames : null;
 }
 export async function uploadStill(file: File, session: AdminSession): Promise<string> {
