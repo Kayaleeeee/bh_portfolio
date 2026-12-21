@@ -4,11 +4,12 @@ import styled from "styled-components";
 
 type GalleryProps = {
   title: string;
+  detail?: boolean;
   children: ReactNode;
 };
 
-export const WorkGallery = ({ title, children }: GalleryProps) => (
-  <Gallery>
+export const WorkGallery = ({ title, detail = false, children }: GalleryProps) => (
+  <Gallery data-detail={detail}>
     <GalleryHeader>
       <Identity to="/">
         Byeonghwi Min
@@ -73,6 +74,12 @@ const Gallery = styled.main`
     margin: clamp(46px, 7vw, 110px) 0 clamp(26px, 3vw, 48px);
     font: 400 clamp(42px, 6vw, 92px)/1 Georgia, serif;
     letter-spacing: -.045em;
+    overflow-wrap: anywhere;
+  }
+  &[data-detail="true"] h1 {
+    margin: clamp(40px, 5vw, 70px) 0 clamp(22px, 3vw, 42px);
+    font-size: clamp(30px, 4vw, 64px);
+    line-height: 1.1;
   }
 `;
 
