@@ -1,8 +1,8 @@
 import { getVimeoDataList } from "apis/vimeo";
 import InfiniteScroll from "components/InfiniteScrollWrapper";
 import { Loader } from "components/Loader";
-import { WorkGallery, WorkGrid, WorkCard } from "components/WorkGallery";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import { WorkGallery, WorkCard } from "components/WorkGallery";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import styled from "styled-components";
 
 export const SAMSUNG_FILTER_LIST = [
@@ -16,6 +16,37 @@ export const SAMSUNG_FILTER_LIST = [
 
 export const SAMSUNG_MAIN_ID = "1018930220";
 export const SAMSUNG_BUDS_TITLE = "SAMSUNG Galaxy Buds3 Pro";
+
+type CommercialCard = {
+  id: string;
+  title: string;
+  src: string;
+  srcSet?: string;
+  fallbackSrc?: string;
+  ratio: number;
+};
+
+type WorkRow = { cards: CommercialCard[]; width: number };
+
+const makeRows = (cards: CommercialCard[]): WorkRow[] => {
+  const rows: WorkRow[] = [];
+  let start = 0;
+  while (start < cards.length) {
+    const target = rows.length % 2 === 0 ? 32 / 9 : 48 / 9;
+    let end = start;
+    let sum = 0;
+    while (end < cards.length && end - start < 5 && sum < target * 0.85) {
+      sum += cards[end].ratio;
+      end++;
+    }
+    rows.push({
+      cards: cards.slice(start, end),
+      width: end === cards.length ? Math.min(100, sum / target * 100) : 100,
+    });
+    start = end;
+  }
+  return rows;
+};
 
 export const CommercialListPage = () => {
   const [portfolioList, setPortfolioList] = useState<any[]>([]);
@@ -59,6 +90,34 @@ export const CommercialListPage = () => {
     fetchMore({ per_page: 6, page: 1 });
   }, [fetchMore]);
 
+  const rows = useMemo(() => {
+    const cards: CommercialCard[] = portfolioList
+      .filter((portfolio) => !SAMSUNG_FILTER_LIST.includes(portfolio.uri.replace("/videos/", "")))
+      .map((portfolio) => {
+        const id: string = portfolio.uri.replace("/videos/", "");
+        const originalRatio = Number(portfolio.width) / Number(portfolio.height);
+        const ratio = originalRatio > 0 && originalRatio <= 1 ? originalRatio : 16 / 9;
+        const sizes = portfolio.pictures?.sizes || [];
+        const thumbnail = sizes.find((size: { width: number }) => size.width >= 960)
+          || sizes[sizes.length - 1];
+        const src = thumbnail?.link || sizes[0]?.link || "";
+        const vimeoStill = src.match(/^(https:\/\/i\.vimeocdn\.com\/video\/[^/?]+)_\d+(?:x\d+)?(?:\?.*)?$/);
+        const portrait = ratio <= 1;
+        const srcSet = !portrait && vimeoStill && /_480x270(?:\?|$)/.test(src)
+          ? `${src} 480w, ${vimeoStill[1]}_960 960w, ${vimeoStill[1]}_1280 1280w`
+          : undefined;
+        return {
+          id,
+          title: id === SAMSUNG_MAIN_ID ? SAMSUNG_BUDS_TITLE : portfolio.name,
+          src: portrait && vimeoStill ? `${vimeoStill[1]}_960` : src,
+          fallbackSrc: portrait && vimeoStill ? src : undefined,
+          srcSet,
+          ratio,
+        };
+      });
+    return makeRows(cards);
+  }, [portfolioList]);
+
   return (
     <WorkGallery title="Commercial">
       {isInitialLoading && (
@@ -73,30 +132,29 @@ export const CommercialListPage = () => {
           if (!isInitialLoading && !isLoading) fetchMore(searchParams);
         }}
       >
-        <WorkGrid>
-          {portfolioList.map((portfolio) => {
-            const videoId: string = portfolio.uri.replace("/videos/", "");
-            if (SAMSUNG_FILTER_LIST.includes(videoId.toString())) return null;
-
-            const sizes = portfolio.pictures.sizes;
-            const thumbnail = sizes.find((size: { width: number }) => size.width >= 960)
-              || sizes[sizes.length - 1];
-            const src = thumbnail?.link || sizes[0]?.link || "";
-            const vimeoStill = src.match(/^(https:\/\/i\.vimeocdn\.com\/video\/[^/?]+)_480x270(?:\?.*)?$/);
-            const srcSet = vimeoStill
-              ? `${src} 480w, ${vimeoStill[1]}_960 960w, ${vimeoStill[1]}_1280 1280w`
-              : undefined;
-            return (
-              <WorkCard
-                key={videoId}
-                to={`/commercial/${videoId}`}
-                title={videoId === SAMSUNG_MAIN_ID ? SAMSUNG_BUDS_TITLE : portfolio.name}
-                src={src}
-                srcSet={srcSet}
-              />
-            );
-          })}
-        </WorkGrid>
+        <Rows>
+          {rows.map((row) => (
+            <Row
+              key={row.cards[0].id}
+              style={{
+                "--work-columns": row.cards.map((card) => `minmax(0, ${card.ratio}fr)`).join(" "),
+                "--work-width": `${row.width}%`,
+              } as React.CSSProperties}
+            >
+              {row.cards.map((card) => (
+                <WorkCard
+                  key={card.id}
+                  to={`/commercial/${card.id}`}
+                  title={card.title}
+                  src={card.src}
+                  srcSet={card.srcSet}
+                  aspectRatio={card.ratio}
+                  fallbackSrc={card.fallbackSrc}
+                />
+              ))}
+            </Row>
+          ))}
+        </Rows>
       </InfiniteScroll>
     </WorkGallery>
   );
@@ -108,4 +166,23 @@ const LoaderWrapper = styled.div`
   display: flex;
   align-items: center;
   justify-content: center;
+`;
+
+const Rows = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: clamp(25px, 2.8vw, 42px);
+`;
+
+const Row = styled.div`
+  display: grid;
+  width: var(--work-width, 100%);
+  grid-template-columns: var(--work-columns);
+  align-items: start;
+  gap: clamp(12px, 1.2vw, 22px);
+  @media (max-width: 700px) {
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(25px, 2.8vw, 42px);
+  }
 `;
