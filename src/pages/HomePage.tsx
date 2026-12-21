@@ -138,10 +138,17 @@ const Stage = styled.main`
       height: min(100%, 137.8125vw);
       object-position: 35.86% center;
     }
+  }
+  @media (max-width: 700px) and (max-aspect-ratio: 320/441) {
+    /* Blend within the empty sky; overlap past the mask to cover fractional pixels. */
+    .frame[data-work="1255082178"] img {
+      -webkit-mask-image: linear-gradient(transparent, #000 3vw);
+      mask-image: linear-gradient(transparent, #000 3vw);
+    }
     .sky {
       display: block;
       position: absolute;
-      inset: 0 0 137.8125vw;
+      inset: 0 0 calc(137.8125vw - 4vw);
       background-size: 245% 2000%;
       background-position: 35.86% top;
       transform: scaleY(-1);
