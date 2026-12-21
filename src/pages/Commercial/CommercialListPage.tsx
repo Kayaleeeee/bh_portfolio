@@ -35,7 +35,7 @@ const makeRows = (cards: CommercialCard[]): WorkRow[] => {
     const target = rows.length % 2 === 0 ? 32 / 9 : 48 / 9;
     let end = start;
     let sum = 0;
-    while (end < cards.length && end - start < 5 && sum < target * 0.85) {
+    while (end < cards.length && end - start < 3 && sum < target * 0.85) {
       sum += cards[end].ratio;
       end++;
     }
