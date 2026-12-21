@@ -46,11 +46,16 @@ const HomePage = () => {
   return (
     <Stage aria-label="Selected work">
       {frames.map(({ id, still, position }, i) => (
-        <img key={id} data-active={i === index}
-          src={`https://i.vimeocdn.com/video/${still}_1920`}
-          style={{ objectPosition: position + " center" }}
-          alt=""
-        />
+        <div key={id} className="frame" data-work={id} data-active={i === index}>
+          {id === "1255082178" && (
+            <div className="sky" style={{ backgroundImage: `url(https://i.vimeocdn.com/video/${still}_1920)` }} />
+          )}
+          <img
+            src={`https://i.vimeocdn.com/video/${still}_1920`}
+            style={{ objectPosition: position === "50%" ? undefined : position + " center" }}
+            alt=""
+          />
+        </div>
       ))}
       <Link className="screen" to={`/commercial/${current.id}`}
         aria-label={`View ${current.title}`}
@@ -108,19 +113,40 @@ const Stage = styled.main`
   font: 14px/1.3 "Helvetica Neue", Arial, sans-serif;
   text-shadow: 0 1px 5px #0009;
 
-  img, &::before {
+  .frame, img, &::before {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
   }
-  img {
+  .frame {
     z-index: -2;
     opacity: 0;
     transition: opacity 1.2s ease-in-out;
   }
-  img[data-active="true"] { opacity: 1; }
+  .frame[data-active="true"] { opacity: 1; }
+  .sky { display: none; }
+  @media (max-width: 700px) and (orientation: portrait) {
+    .frame[data-work="1129473552"] img {
+      object-position: calc(50% + 15vh) center;
+      object-position: calc(50% + 15dvh) center;
+    }
+    /* Keep the entire silhouette in view. Extend only the top 5% of sky. */
+    .frame[data-work="1255082178"] img {
+      top: auto;
+      height: min(100%, 137.8125vw);
+      object-position: 35.86% center;
+    }
+    .sky {
+      display: block;
+      position: absolute;
+      inset: 0 0 137.8125vw;
+      background-size: 245% 2000%;
+      background-position: 35.86% top;
+      transform: scaleY(-1);
+    }
+  }
   &::before {
     content: "";
     z-index: -1;
@@ -218,6 +244,6 @@ const Stage = styled.main`
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    img, a, button { transition: none; }
+    .frame, a, button { transition: none; }
   }
 `;
