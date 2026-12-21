@@ -29,14 +29,28 @@ type WorkCardProps = {
   to: string;
   title: string;
   src: string;
+  srcSet?: string;
   poster?: boolean;
   wide?: boolean;
 };
 
-export const WorkCard = ({ to, title, src, poster = false, wide = false }: WorkCardProps) => (
+export const WorkCard = ({ to, title, src, srcSet, poster = false, wide = false }: WorkCardProps) => (
   <Card to={to}>
     <Picture data-format={poster ? "poster" : wide ? "wide" : "still"}>
-      <img src={src} alt="" loading="lazy" decoding="async" />
+      <img
+        src={src}
+        srcSet={srcSet}
+        sizes={srcSet ? "(max-width: 560px) 95vw, 48vw" : undefined}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        onError={(event) => {
+          if (event.currentTarget.hasAttribute("srcset")) {
+            event.currentTarget.removeAttribute("srcset");
+            event.currentTarget.src = src;
+          }
+        }}
+      />
     </Picture>
     <Caption>{title}</Caption>
   </Card>

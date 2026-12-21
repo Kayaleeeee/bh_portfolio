@@ -81,12 +81,18 @@ export const CommercialListPage = () => {
             const sizes = portfolio.pictures.sizes;
             const thumbnail = sizes.find((size: { width: number }) => size.width >= 960)
               || sizes[sizes.length - 1];
+            const src = thumbnail?.link || sizes[0]?.link || "";
+            const vimeoStill = src.match(/^(https:\/\/i\.vimeocdn\.com\/video\/[^/?]+)_480x270(?:\?.*)?$/);
+            const srcSet = vimeoStill
+              ? `${src} 480w, ${vimeoStill[1]}_960 960w, ${vimeoStill[1]}_1280 1280w`
+              : undefined;
             return (
               <WorkCard
                 key={videoId}
                 to={`/commercial/${videoId}`}
                 title={videoId === SAMSUNG_MAIN_ID ? SAMSUNG_BUDS_TITLE : portfolio.name}
-                src={thumbnail?.link || sizes[0]?.link || ""}
+                src={src}
+                srcSet={srcSet}
               />
             );
           })}
