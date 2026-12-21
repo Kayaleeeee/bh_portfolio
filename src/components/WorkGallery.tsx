@@ -30,13 +30,15 @@ type WorkCardProps = {
   title: string;
   src: string;
   srcSet?: string;
+  aspectRatio?: number;
+  fallbackSrc?: string;
   poster?: boolean;
   wide?: boolean;
 };
 
-export const WorkCard = ({ to, title, src, srcSet, poster = false, wide = false }: WorkCardProps) => (
+export const WorkCard = ({ to, title, src, srcSet, aspectRatio, fallbackSrc, poster = false, wide = false }: WorkCardProps) => (
   <Card to={to}>
-    <Picture data-format={poster ? "poster" : wide ? "wide" : "still"}>
+    <Picture data-format={poster ? "poster" : wide ? "wide" : "still"} style={aspectRatio ? { aspectRatio } : undefined}>
       <img
         src={src}
         srcSet={srcSet}
@@ -48,6 +50,8 @@ export const WorkCard = ({ to, title, src, srcSet, poster = false, wide = false 
           if (event.currentTarget.hasAttribute("srcset")) {
             event.currentTarget.removeAttribute("srcset");
             event.currentTarget.src = src;
+          } else if (fallbackSrc && event.currentTarget.getAttribute("src") !== fallbackSrc) {
+            event.currentTarget.src = fallbackSrc;
           }
         }}
       />
