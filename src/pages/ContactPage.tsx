@@ -76,17 +76,20 @@ const About = styled.div`
   }
   p {
     margin: 0;
-    max-width: 35ch;
-    font: 400 clamp(18px, 1.65vw, 25px)/1.55 "Helvetica Neue", Arial, sans-serif;
+    max-width: 48ch;
+    font: 400 clamp(18px, 1.35vw, 22px)/1.55 "Helvetica Neue", Arial, sans-serif;
     letter-spacing: -.025em;
     color: #e4e4e0;
   }
 `;
 
 const Details = styled.div`
-  margin-top: clamp(24px, 3.5vw, 56px);
+  margin-top: clamp(24px, 2.5vw, 36px);
   display: grid;
   gap: 24px;
+  @media (min-width: 1200px) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
   > div {
     border-top: 1px solid #444;
     padding-top: 16px;
