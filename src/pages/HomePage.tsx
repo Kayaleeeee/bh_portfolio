@@ -30,11 +30,11 @@ const HomePage = () => {
   return (
     <Stage aria-label="Selected frames">
       {frames.map((file, i) => (
-        <picture key={file} aria-hidden={i !== index}>
+        <picture key={file} data-active={i === index}>
           <source media="(max-width: 699px)"
             srcSet={require(`images/home/mobile/${file.split(".")[0]}.webp`)} />
           <img src={require(`images/home/${file}`)}
-            alt={`Cinematography by Byeonghwi Min, frame ${i + 1}`} />
+            alt={i === index ? `Cinematography by Byeonghwi Min, frame ${i + 1}` : ""} />
         </picture>
       ))}
       <header>
@@ -92,7 +92,7 @@ const Stage = styled.main`
     opacity: 0;
     transition: opacity 1.2s ease-in-out;
   }
-  picture[aria-hidden="false"] { opacity: 1; }
+  picture[data-active="true"] { opacity: 1; }
   &::before {
     content: "";
     z-index: -1;
