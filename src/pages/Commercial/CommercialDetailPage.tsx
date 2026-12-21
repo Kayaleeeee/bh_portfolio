@@ -1,141 +1,142 @@
 import styled from "styled-components";
 import { getVimeoVideo } from "apis/vimeo";
-import { PageContainer } from "components/PageContainer";
-import React, { useEffect, useMemo, useState } from "react";
-import { useParams } from "react-router-dom";
-import { Device } from "utils/viewPort";
+import { WorkGallery } from "components/WorkGallery";
+import React, { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
 import {
   SAMSUNG_MAIN_ID,
   SAMSUNG_BUDS_TITLE,
   SAMSUNG_FILTER_LIST,
 } from "./CommercialListPage";
 
-export const CommercialDetailPage = () => {
-  const { id } = useParams();
-  const [data, setData] = useState<any>();
-  const [samsungDataList, setSamsungDataList] = useState<any>([]);
+type VimeoVideo = {
+  uri?: string;
+  name: string;
+  width?: number;
+  height?: number;
+  description?: string;
+  embed?: { html?: string };
+};
 
-  const isSamsungMain = useMemo(() => {
-    if (!id) return false;
-    return id.toString() === SAMSUNG_MAIN_ID;
-  }, [id]);
+const fetchVideo = async (id: string): Promise<VimeoVideo | null> => {
+  try {
+    const { data } = await getVimeoVideo(id);
+    return data;
+  } catch {
+    return null;
+  }
+};
 
-  const fetchVideoData = async (id: string) => {
-    try {
-      const { data } = await getVimeoVideo(id);
-      setData(data);
-    } catch (e) {
-      console.log(e);
-      setData(null);
-    }
-  };
-
-  const fetchSamsungList = async () => {
-    const dataList = await Promise.all(
-      SAMSUNG_FILTER_LIST.map(async (id) => {
-        const { data } = await getVimeoVideo(id);
-        return data;
-      })
-    );
-
-    setSamsungDataList(dataList);
-  };
-
-  useEffect(() => {
-    if (!id) {
-      return;
-    }
-
-    if (isSamsungMain) {
-      fetchSamsungList();
-    }
-
-    fetchVideoData(id);
-  }, [id, isSamsungMain]);
-
-  return (
-    <PageContainer>
-      {!data ? (
-        <></>
-      ) : (
-        <>
-          <Wrapper>
-            <VideoTitle>
-              {isSamsungMain ? SAMSUNG_BUDS_TITLE : data.name}
-            </VideoTitle>
-            <VimeoEmbed dangerouslySetInnerHTML={{ __html: data.embed.html }} />
-
-            {!isSamsungMain && (
-              <VideoDescription>{data.description}</VideoDescription>
-            )}
-          </Wrapper>
-          {samsungDataList.length > 0 && (
-            <div>
-              {samsungDataList.map((data) => {
-                return (
-                  <Wrapper
-                    key={data.name}
-                    style={{
-                      marginTop: "4rem",
-                    }}
-                  >
-                    <VimeoEmbed
-                      dangerouslySetInnerHTML={{ __html: data.embed.html }}
-                    />
-                  </Wrapper>
-                );
-              })}
-              <VideoDescription>{data.description || ""}</VideoDescription>
-            </div>
-          )}
-        </>
-      )}
-    </PageContainer>
+const Player = ({ video }: { video: VimeoVideo }) => {
+  const nativeRatio = Number(video.width) / Number(video.height);
+  const ratio = Number.isFinite(nativeRatio) && nativeRatio > 0 ? nativeRatio : 16 / 9;
+  return video.embed?.html ? (
+    <VimeoEmbed
+      style={{ "--video-ratio": ratio } as React.CSSProperties}
+      dangerouslySetInnerHTML={{ __html: video.embed.html }}
+    />
+  ) : (
+    <Status>This video is currently unavailable.</Status>
   );
 };
 
-const VimeoEmbed = styled.div`
-  overflow: hidden;
+export const CommercialDetailPage = () => {
+  const { id } = useParams();
+  const [result, setResult] = useState<{ id: string; video: VimeoVideo | null }>();
+  const [extras, setExtras] = useState<VimeoVideo[]>([]);
+  const isSamsungMain = id === SAMSUNG_MAIN_ID;
+  const data = result?.id === id ? result?.video : undefined;
 
-  iframe {
-    width: 800px;
-    height: 600px;
-  }
-
-  @media screen and ${Device.mobile} {
-    iframe {
-      width: calc(100vw);
-      height: 340px;
+  useEffect(() => {
+    if (!id) return;
+    window.scrollTo(0, 0);
+    let active = true;
+    setExtras([]);
+    fetchVideo(id).then((video) => {
+      if (active) setResult({ id, video });
+    });
+    if (isSamsungMain) {
+      Promise.all(SAMSUNG_FILTER_LIST.map(fetchVideo)).then((videos) => {
+        if (active) setExtras(videos.filter((video): video is VimeoVideo => video !== null));
+      });
     }
-  }
-`;
+    return () => { active = false; };
+  }, [id, isSamsungMain]);
 
-const Wrapper = styled.div`
-  width: 100%;
+  const title = data ? (isSamsungMain ? SAMSUNG_BUDS_TITLE : data.name) : "Commercial";
+
+  return (
+    <WorkGallery title={title} detail>
+      {data === undefined ? (
+        <Status role="status">Loading video…</Status>
+      ) : data === null ? (
+        <Status role="status">This video could not be loaded.</Status>
+      ) : (
+        <Content>
+          <Player video={data} />
+          {isSamsungMain && extras.map((video, index) => (
+            <Player key={video.uri || index} video={video} />
+          ))}
+          {data.description && <Description>{data.description}</Description>}
+        </Content>
+      )}
+      <Back to="/commercial">← All commercial work</Back>
+    </WorkGallery>
+  );
+};
+
+const Content = styled.div`
   display: flex;
   flex-direction: column;
+  gap: clamp(24px, 4vw, 60px);
+  align-items: center;
+  width: 100%;
 `;
 
-const VideoTitle = styled.div`
-  color: white;
-  font-size: 2rem;
-  margin-top: 1rem;
-  margin-bottom: 1rem;
-  font-weight: 700;
-  word-break: break-word;
-
-  @media screen and ${Device.mobile} {
-    padding: 0 10px;
-    font-size: 1rem;
+const VimeoEmbed = styled.div`
+  position: relative;
+  width: min(100%, 1280px, calc(76vh * var(--video-ratio)));
+  aspect-ratio: var(--video-ratio);
+  background: #101010;
+  overflow: hidden;
+  > div {
+    position: absolute !important;
+    inset: 0;
+    padding: 0 !important;
+    height: 100% !important;
+  }
+  iframe {
+    display: block;
+    position: absolute !important;
+    inset: 0;
+    width: 100% !important;
+    height: 100% !important;
+    border: 0;
+  }
+  @media (max-width: 620px) {
+    width: min(100%, calc(76vh * var(--video-ratio)));
   }
 `;
 
-const VideoDescription = styled.div`
-  color: white;
-  white-space: break-spaces;
-  word-break: break-word;
+const Description = styled.div`
+  width: min(100%, 1280px);
+  color: #d1d1cf;
+  font-size: clamp(14px, 1.1vw, 17px);
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+`;
 
-  @media screen and ${Device.mobile} {
-    padding: 0 10px;
-  }
+const Status = styled.p`
+  color: #b6b6b6;
+  margin: 24px 0;
+`;
+
+const Back = styled(Link)`
+  display: inline-block;
+  color: #f5f5f3;
+  text-decoration: none;
+  margin-top: clamp(32px, 5vw, 72px);
+  padding: 10px 0;
+  &:hover, &:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
 `;
