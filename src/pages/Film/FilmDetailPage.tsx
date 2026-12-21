@@ -1,4 +1,5 @@
 import { WorkGallery } from "components/WorkGallery";
+import { StillGallery } from "components/StillGallery";
 import React, { useEffect, useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
 import styled from "styled-components";
@@ -15,17 +16,13 @@ export const FilmDetailPage = () => {
   return (
     <WorkGallery title={filmData?.title || "Film"} detail>
       {filmData ? (
-        <ImageList>
-          {filmData.sceenImageSrcList.map((imageSource, index) => (
-            <Image
-              key={imageSource}
-              src={require(`images/film${imageSource}`)}
-              alt={`${filmData.title} — still ${index + 1}`}
-              loading={index === 0 ? "eager" : "lazy"}
-              decoding="async"
-            />
-          ))}
-        </ImageList>
+        <StillGallery
+          key={id}
+          title={filmData.title}
+          stills={filmData.sceenImageSrcList.map(imageSource => ({
+            src: require(`images/film${imageSource}`),
+          }))}
+        />
       ) : (
         <Status>This film could not be found.</Status>
       )}
@@ -33,20 +30,6 @@ export const FilmDetailPage = () => {
     </WorkGallery>
   );
 };
-
-const ImageList = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: clamp(16px, 2.6vw, 40px);
-  width: min(100%, 1280px);
-  margin: 0 auto;
-`;
-
-const Image = styled.img`
-  display: block;
-  width: 100%;
-  height: auto;
-`;
 
 const Status = styled.p`
   color: #b6b6b6;
