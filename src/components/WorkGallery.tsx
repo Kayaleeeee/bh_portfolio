@@ -35,7 +35,7 @@ type WorkCardProps = {
 
 export const WorkCard = ({ to, title, src, poster = false, wide = false }: WorkCardProps) => (
   <Card to={to}>
-    <Picture $poster={poster} $wide={wide}>
+    <Picture data-format={poster ? "poster" : wide ? "wide" : "still"}>
       <img src={src} alt="" loading="lazy" decoding="async" />
     </Picture>
     <Caption>{title}</Caption>
@@ -105,22 +105,27 @@ const Card = styled(Link)`
   &:hover img, &:focus-visible img { transform: scale(1.025); }
   &:hover span, &:focus-visible span { color: #fff; }
   &:focus-visible { outline: 2px solid white; outline-offset: 4px; }
+  @media (prefers-reduced-motion: reduce) {
+    &:hover img, &:focus-visible img { transform: none; }
+  }
 `;
 
-const Picture = styled.div<{ $poster: boolean; $wide: boolean }>`
+const Picture = styled.div`
   overflow: hidden;
   background: #141414;
-  aspect-ratio: ({ $poster, $wide }) => ($poster ? "7 / 10" : $wide ? "64 / 27" : "16 / 9");
+  aspect-ratio: 16 / 9;
+  &[data-format="poster"] { aspect-ratio: 7 / 10; }
+  &[data-format="wide"] { aspect-ratio: 64 / 27; }
+  &[data-format="poster"] img { object-fit: contain; }
   img {
     display: block;
     width: 100%;
     height: 100%;
-    object-fit: ({ $poster }) => ($poster ? "contain" : "cover");
+    object-fit: cover;
     transition: transform 550ms ease;
   }
   @media (prefers-reduced-motion: reduce) {
     img { transition: none; }
-    ${Card}:hover img, ${Card}:focus-visible img { transform: none; }
   }
 `;
 
@@ -139,10 +144,11 @@ export const WorkGrid = styled.div`
   column-gap: clamp(12px, 1.2vw, 22px);
   row-gap: clamp(25px, 2.8vw, 42px);
   & > * { grid-column: span 2; }
-  ({ $film }) =>
-    $film
-      ? "& > :nth-child(n+4) { grid-column: span 3; }"
-      : "& > :nth-child(5n+1), & > :nth-child(5n+2) { grid-column: span 3; }"
+  &:not([data-film="true"]) > :nth-child(5n+1),
+  &:not([data-film="true"]) > :nth-child(5n+2),
+  &[data-film="true"] > :nth-child(n+4) {
+    grid-column: span 3;
+  }
   @media (max-width: 900px) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     & > *, &:not([data-film="true"]) > :nth-child(n),
