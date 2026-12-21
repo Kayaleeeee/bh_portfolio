@@ -2,35 +2,12 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import styled from "styled-components";
 
-const frames = [
-  {
-    id: "1253182795", title: "ACE COMBAT 8", position: "49%",
-    still: "2234536341-4dbbe7d48184815cf1132104feeecfc6acfeff36839ea1d55a502719dbd3c932-d",
-  },
-  {
-    id: "1255082178", title: "PHARMA21 — Find Your Key", position: "50%",
-    still: "2240121261-7d7615aac1e12fd1cfb870836c1ae0a4213efae4433be9838c5f8370816d611f-d",
-  },
-  {
-    id: "1089015770", title: "KILIAN PARIS X CHA JOOYOUNG", position: "63%",
-    still: "2240154647-1f91ffbf7c94952f32e70228ce1c64d39f998b07290ebe7bed1124045023ad0a-d",
-  },
-  {
-    id: "1070415839", title: "권진아 — The Dreamest", position: "50%",
-    still: "2240162905-edfbb998d12321a009fe8344f1de4311a3f5165c551724482859f4012b521314-d",
-  },
-  {
-    id: "1129473552", title: "잔나비 — 첫사랑은 안녕히", position: "50%",
-    still: "2240187855-edb12a39afc13b0272260ff18ea32baaefb8f7a180858775f0298932dbf7ca69-d",
-  },
-  {
-    id: "1154202271", title: "TXT 범규 — I Love You", position: "50%",
-    still: "2240161548-42e69c770ceb97e8c92ed863a78c25fd28b05418ca5ee718181ca43945fb3bf1-d",
-  },
-];
+import { defaultHomeFrames } from "pages/portfolioDefaults";
+import { parseHome, readContent } from "apis/portfolioAdmin";
 const number = (value: number) => String(value).padStart(2, "0");
 
 const HomePage = () => {
+  const [frames, setFrames] = useState(defaultHomeFrames);
   const [index, setIndex] = useState(0);
   const current = frames[index];
   const [playing, setPlaying] = useState(
@@ -38,12 +15,21 @@ const HomePage = () => {
   );
 
   useEffect(() => {
+    let live = true;
+    readContent("home").then(value => {
+      const next = parseHome(value);
+      if (live && next) { setIndex(0); setFrames(next); }
+    }).catch(() => {});
+    return () => { live = false; };
+  }, []);
+
+  useEffect(() => {
     if (!playing) return;
     const timer = window.setTimeout(() => {
       setIndex((i) => (i + 1) % frames.length);
     }, 8000);
     return () => window.clearTimeout(timer);
-  }, [index, playing]);
+  }, [index, playing, frames.length]);
 
   const step = (delta: number) => {
     setPlaying(false);
@@ -52,14 +38,13 @@ const HomePage = () => {
 
   return (
     <Stage aria-label="Selected work">
-      {frames.map(({ id, still, position }, i) => (
-        <div key={id} className="frame" data-work={id} data-active={i === index}>
-          {id === "1255082178" && (
-            <div className="sky" style={{ backgroundImage: `url(https://i.vimeocdn.com/video/${still}_1920)` }} />
+      {frames.map(({ id, src, position, mobilePosition, defaultStyle }, i) => (
+        <div key={id} className="frame" data-work={id} data-active={i === index} data-default={defaultStyle === true} data-mobile-custom={mobilePosition !== undefined} style={{ "--desktop-position": position + "% center", "--mobile-position": (mobilePosition ?? position) + "% center" } as React.CSSProperties}>
+          {id === "1255082178" && defaultStyle && (
+            <div className="sky" style={{ backgroundImage: `url("${src}")` }} />
           )}
           <img
-            src={`https://i.vimeocdn.com/video/${still}_1920`}
-            style={{ objectPosition: position === "50%" ? undefined : position + " center" }}
+            src={src}
             alt=""
           />
         </div>
@@ -127,16 +112,16 @@ const Stage = styled.main`
   .frame[data-active="true"] { opacity: 1; }
   .sky { display: none; }
   /* Crop out the letterbox bars baked into the 2.35:1 bridge still. */
-  .frame[data-work="1154202271"] img {
+  .frame[data-default="true"][data-work="1154202271"] img {
     top: -17%;
     height: 134%;
   }
   @media (max-width: 700px) and (orientation: portrait) {
-    .frame[data-work="1070415839"] img { object-position: 49% center; }
-    .frame[data-work="1154202271"] img { object-position: 34% center; }
-    .frame[data-work="1129473552"] img { object-position: 44% center; }
+    .frame[data-default="true"][data-work="1070415839"] img { object-position: 49% center; }
+    .frame[data-default="true"][data-work="1154202271"] img { object-position: 34% center; }
+    .frame[data-default="true"][data-work="1129473552"] img { object-position: 44% center; }
     /* Keep the entire silhouette in view. Extend only the top 5% of sky. */
-    .frame[data-work="1255082178"] img {
+    .frame[data-default="true"][data-work="1255082178"] img {
       top: auto;
       height: min(100%, 137.8125vw);
       object-position: 35.86% center;
@@ -144,7 +129,7 @@ const Stage = styled.main`
   }
   @media (max-width: 700px) and (max-aspect-ratio: 320/441) {
     /* Blend within the empty sky; overlap past the mask to cover fractional pixels. */
-    .frame[data-work="1255082178"] img {
+    .frame[data-default="true"][data-work="1255082178"] img {
       -webkit-mask-image: linear-gradient(transparent, #000 3vw);
       mask-image: linear-gradient(transparent, #000 3vw);
     }
@@ -156,6 +141,10 @@ const Stage = styled.main`
       background-position: 35.86% top;
       transform: scaleY(-1);
     }
+  }
+  .frame img { object-position: var(--desktop-position); }
+  @media (max-width: 700px) and (orientation: portrait) {
+    .frame[data-mobile-custom="true"] img { object-position: var(--mobile-position); }
   }
   &::before {
     content: "";
