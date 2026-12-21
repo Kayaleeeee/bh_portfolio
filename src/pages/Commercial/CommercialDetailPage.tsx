@@ -1,5 +1,7 @@
 import styled from "styled-components";
 import { getVimeoVideo } from "apis/vimeo";
+import { parseStills, readContent } from "apis/portfolioAdmin";
+import { defaultCommercialStills } from "pages/portfolioDefaults";
 import { ProjectPage, ProjectViewer, Still } from "components/StillGallery";
 import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
@@ -19,17 +21,13 @@ type VimeoVideo = {
   pictures?: { sizes?: { width: number; link: string }[] };
 };
 
-// Add original commissioned stills under public/stills/<Vimeo ID> and list them here.
-const curatedStills: Record<string, string[]> = {
-  "1129473552": ["still_155.jpg", "still_35.jpg", "still_95.jpg", "still_165.jpg", "still_2.jpg"].map(name => "/stills/1129473552/" + name),
-};
 
 const getRatio = (video: VimeoVideo) => {
   const nativeRatio = Number(video.width) / Number(video.height);
   return Number.isFinite(nativeRatio) && nativeRatio > 0 ? nativeRatio : 16 / 9;
 };
 
-const getStills = (id: string): Still[] => (curatedStills[id] || []).map(src => ({ src }));
+
 
 const getPoster = (video: VimeoVideo): Still | undefined => {
   const sizes = video.pictures?.sizes || [];
@@ -77,6 +75,7 @@ const Player = ({ video, fill = false, autoPlay = false }: { video: VimeoVideo; 
 export const CommercialDetailPage = () => {
   const { id } = useParams();
   const [result, setResult] = useState<{ id: string; video: VimeoVideo | null }>();
+  const [storedStills, setStoredStills] = useState<{ id: string; values: string[] }>();
   const [extras, setExtras] = useState<VimeoVideo[]>([]);
   const isSamsungMain = id === SAMSUNG_MAIN_ID;
   const data = result?.id === id ? result?.video : undefined;
@@ -86,6 +85,10 @@ export const CommercialDetailPage = () => {
     window.scrollTo(0, 0);
     let active = true;
     setExtras([]);
+    readContent("commercial:" + id).then(value => {
+      const values = parseStills(value);
+      if (active && values) setStoredStills({ id, values });
+    }).catch(() => {});
     fetchVideo(id).then((video) => {
       if (active) setResult({ id, video });
     });
@@ -122,7 +125,7 @@ export const CommercialDetailPage = () => {
           key={id}
           title={title}
           poster={getPoster(data)}
-          stills={getStills(id || "")}
+          stills={(storedStills && storedStills.id === id ? storedStills.values : defaultCommercialStills[id || ""] || []).map(src => ({ src }))}
           video={data.embed?.html ? <Player video={data} fill autoPlay /> : undefined}
           aspectRatio={getRatio(data)}
         />
