@@ -142,7 +142,7 @@ const Stage = styled.main`
     height: 134%;
   }
   @media (max-width: 700px) and (orientation: portrait) {
-    .frame[data-work="1070415839"] img { object-position: 55% center; }
+    .frame[data-work="1070415839"] img { object-position: 49% center; }
     .frame[data-work="1154202271"] img { object-position: 34% center; }
     .frame[data-work="1129473552"] img {
       object-position: calc(50% + 15vh) center;
