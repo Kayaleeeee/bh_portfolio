@@ -1,69 +1,62 @@
-import { PageContainer } from "components/PageContainer";
-import React, { useMemo } from "react";
-import { useParams } from "react-router-dom";
+import { WorkGallery } from "components/WorkGallery";
+import React, { useEffect, useMemo } from "react";
+import { Link, useParams } from "react-router-dom";
 import styled from "styled-components";
-import { Device } from "utils/viewPort";
 import { getFilmData } from "./data";
 
 export const FilmDetailPage = () => {
   const { id } = useParams();
+  const filmData = useMemo(() => getFilmData(Number(id)), [id]);
 
-  const filmData = useMemo(() => {
-    return getFilmData(Number(id));
+  useEffect(() => {
+    window.scrollTo(0, 0);
   }, [id]);
 
   return (
-    <PageContainer>
-      {!filmData ? (
-        <></>
+    <WorkGallery title={filmData?.title || "Film"} detail>
+      {filmData ? (
+        <ImageList>
+          {filmData.sceenImageSrcList.map((imageSource, index) => (
+            <Image
+              key={imageSource}
+              src={require(`images/film${imageSource}`)}
+              alt={`${filmData.title} — still ${index + 1}`}
+              loading={index === 0 ? "eager" : "lazy"}
+              decoding="async"
+            />
+          ))}
+        </ImageList>
       ) : (
-        <Wrapper>
-          <Title>{filmData.title}</Title>
-          <ImageList>
-            {filmData.sceenImageSrcList.map((imageSource) => {
-              return (
-                <Image
-                  key={imageSource}
-                  src={require(`images/film${imageSource}`)}
-                />
-              );
-            })}
-          </ImageList>
-        </Wrapper>
+        <Status>This film could not be found.</Status>
       )}
-    </PageContainer>
+      <Back to="/film">← All films</Back>
+    </WorkGallery>
   );
 };
 
-const Wrapper = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  font-family: "Nanum Myeongjo", serif;
-`;
-
-const Title = styled.div`
-  color: white;
-  font-size: 2rem;
-  margin-bottom: 2rem;
-  font-wright: 400;
-
-  @media screen and ${Device.mobile} {
-    font-size: 1.5rem;
-    margin: 0 0.5rem 2rem 0.5rem;
-  }
-`;
-
 const ImageList = styled.div`
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
+  flex-direction: column;
+  gap: clamp(16px, 2.6vw, 40px);
+  width: min(100%, 1280px);
+  margin: 0 auto;
 `;
 
 const Image = styled.img`
-  max-width: 1024px;
+  display: block;
   width: 100%;
-  margin-bottom: 2rem;
+  height: auto;
+`;
+
+const Status = styled.p`
+  color: #b6b6b6;
+`;
+
+const Back = styled(Link)`
+  display: inline-block;
+  color: #f5f5f3;
+  text-decoration: none;
+  margin-top: clamp(32px, 5vw, 72px);
+  padding: 10px 0;
+  &:hover, &:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
 `;
