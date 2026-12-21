@@ -2,7 +2,7 @@ import { getVimeoDataList } from "apis/vimeo";
 import InfiniteScroll from "components/InfiniteScrollWrapper";
 import { Loader } from "components/Loader";
 import { WorkGallery, WorkGrid, WorkCard } from "components/WorkGallery";
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import styled from "styled-components";
 
 export const SAMSUNG_FILTER_LIST = [
@@ -22,6 +22,7 @@ export const CommercialListPage = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
 
+  const initialRequest = useRef(false);
   const [isLast, setIsLast] = useState(false);
   const [searchParams, setSearchParams] = useState({
     per_page: 6,
@@ -52,6 +53,12 @@ export const CommercialListPage = () => {
     [portfolioList]
   );
 
+  useEffect(() => {
+    if (initialRequest.current) return;
+    initialRequest.current = true;
+    fetchMore({ per_page: 6, page: 1 });
+  }, [fetchMore]);
+
   return (
     <WorkGallery title="Commercial">
       {isInitialLoading && (
@@ -63,7 +70,7 @@ export const CommercialListPage = () => {
         isLast={isLast}
         isLoading={isLoading && !isInitialLoading}
         fetchMore={() => {
-          if (!isLoading) fetchMore(searchParams);
+          if (!isInitialLoading && !isLoading) fetchMore(searchParams);
         }}
       >
         <WorkGrid>
@@ -91,7 +98,7 @@ export const CommercialListPage = () => {
 
 const LoaderWrapper = styled.div`
   width: 100%;
-  height: 400px;
+  height: 180px;
   display: flex;
   align-items: center;
   justify-content: center;

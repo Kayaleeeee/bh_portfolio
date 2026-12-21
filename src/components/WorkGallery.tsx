@@ -133,7 +133,7 @@ const Caption = styled.span`
   transition: color 180ms ease;
 `;
 
-export const WorkGrid = styled.div<{ $film?: boolean }>`
+export const WorkGrid = styled.div`
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   column-gap: clamp(12px, 1.2vw, 22px);
@@ -145,7 +145,8 @@ export const WorkGrid = styled.div<{ $film?: boolean }>`
       : "& > :nth-child(5n+1), & > :nth-child(5n+2) { grid-column: span 3; }"
   @media (max-width: 900px) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    & > *, & > :nth-child(n) { grid-column: span 1; }
+    & > *, &:not([data-film="true"]) > :nth-child(n),
+    &[data-film="true"] > :nth-child(n) { grid-column: span 1; }
   }
   @media (max-width: 560px) {
     grid-template-columns: minmax(0, 1fr);

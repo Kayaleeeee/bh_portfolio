@@ -24,7 +24,7 @@ export const FilmListPage = () => {
 
   return (
     <WorkGallery title="Film">
-      <WorkGrid $film>
+      <WorkGrid data-film="true">
         {filmList.map((film, index) => (
           <WorkCard
             key={film.name}
