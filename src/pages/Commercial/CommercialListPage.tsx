@@ -28,6 +28,12 @@ type CommercialCard = {
 
 type WorkRow = { cards: CommercialCard[]; width: number };
 
+// Vimeo can encode a scope frame inside a 16:9 thumbnail.
+// Match the visible picture area so object-fit crops only the letterbox.
+const STILL_ASPECT_RATIOS: Record<string, number> = {
+  "1154202271": 2048 / 872,
+};
+
 const makeRows = (cards: CommercialCard[]): WorkRow[] => {
   const rows: WorkRow[] = [];
   let start = 0;
@@ -36,7 +42,8 @@ const makeRows = (cards: CommercialCard[]): WorkRow[] => {
     let end = start;
     let sum = 0;
     while (end < cards.length && end - start < 3 && sum < target * 0.85) {
-      sum += cards[end].ratio;
+      // Preserve the existing grouping of landscape/portrait cards.
+      sum += cards[end].ratio > 1 ? 16 / 9 : cards[end].ratio;
       end++;
     }
     rows.push({
@@ -96,7 +103,8 @@ export const CommercialListPage = () => {
       .map((portfolio) => {
         const id: string = portfolio.uri.replace("/videos/", "");
         const originalRatio = Number(portfolio.width) / Number(portfolio.height);
-        const ratio = originalRatio > 0 && originalRatio <= 1 ? originalRatio : 16 / 9;
+        const ratio = STILL_ASPECT_RATIOS[id] ??
+          (Number.isFinite(originalRatio) && originalRatio > 0 ? originalRatio : 16 / 9);
         const sizes = portfolio.pictures?.sizes || [];
         const thumbnail = sizes.find((size: { width: number }) => size.width >= 960)
           || sizes[sizes.length - 1];
