@@ -49,6 +49,7 @@ export const CommercialDetailPage = () => {
 
   useEffect(() => {
     if (!id) return;
+    window.scrollTo(0, 0);
     let active = true;
     setExtras([]);
     fetchVideo(id).then((video) => {
