@@ -1,9 +1,8 @@
 import styled from "styled-components";
 import { getVimeoVideo } from "apis/vimeo";
-import { WorkGallery } from "components/WorkGallery";
-import { StillGallery, Still } from "components/StillGallery";
+import { ProjectPage, ProjectViewer, Still } from "components/StillGallery";
 import React, { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import {
   SAMSUNG_MAIN_ID,
   SAMSUNG_BUDS_TITLE,
@@ -30,13 +29,14 @@ const getRatio = (video: VimeoVideo) => {
   return Number.isFinite(nativeRatio) && nativeRatio > 0 ? nativeRatio : 16 / 9;
 };
 
-const getStills = (id: string, video: VimeoVideo): Still[] => {
-  if (curatedStills[id]) return curatedStills[id].map(src => ({ src }));
+const getStills = (id: string): Still[] => (curatedStills[id] || []).map(src => ({ src }));
+
+const getPoster = (video: VimeoVideo): Still | undefined => {
   const sizes = video.pictures?.sizes || [];
   const thumbnail = sizes.find(size => size.width >= 1920) || sizes[sizes.length - 1];
-  if (!thumbnail?.link) return [];
+  if (!thumbnail?.link) return undefined;
   const base = thumbnail.link.match(/^(https:\/\/i\.vimeocdn\.com\/video\/[^/?]+)_\d+(?:x\d+)?(?:\?.*)?$/)?.[1];
-  return [{ src: base ? base + "_1920" : thumbnail.link, fallbackSrc: thumbnail.link }];
+  return { src: base ? base + "_1920" : thumbnail.link, fallbackSrc: thumbnail.link };
 };
 
 const fetchVideo = async (id: string): Promise<VimeoVideo | null> => {
@@ -48,15 +48,29 @@ const fetchVideo = async (id: string): Promise<VimeoVideo | null> => {
   }
 };
 
-const Player = ({ video }: { video: VimeoVideo }) => {
+const Player = ({ video, fill = false, autoPlay = false }: { video: VimeoVideo; fill?: boolean; autoPlay?: boolean }) => {
   const ratio = getRatio(video);
-  return video.embed?.html ? (
-    <VimeoEmbed
-      style={{ "--video-ratio": ratio } as React.CSSProperties}
-      dangerouslySetInnerHTML={{ __html: video.embed.html }}
-    />
-  ) : (
-    <Status>This video is currently unavailable.</Status>
+  const embed = video.embed?.html;
+  if (!embed) return <Status>This video is currently unavailable.</Status>;
+  let playerUrl: string | undefined;
+  if (autoPlay) {
+    const frame = new DOMParser().parseFromString(embed, "text/html").querySelector("iframe");
+    try {
+      const url = new URL(frame?.getAttribute("src") || "", "https://player.vimeo.com");
+      if (url.origin === "https://player.vimeo.com" && url.pathname.startsWith("/video/")) {
+        url.searchParams.set("autoplay", "1");
+        playerUrl = url.toString();
+      }
+    } catch { /* use the existing embed when it cannot be parsed */ }
+  }
+  return (
+    <VimeoEmbed data-fill={fill} style={{ "--video-ratio": ratio } as React.CSSProperties}>
+      {playerUrl ? (
+        <iframe src={playerUrl} title={video.name} allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowFullScreen />
+      ) : (
+        <div className="original-embed" dangerouslySetInnerHTML={{ __html: embed }} />
+      )}
+    </VimeoEmbed>
   );
 };
 
@@ -86,23 +100,34 @@ export const CommercialDetailPage = () => {
   const title = data ? (isSamsungMain ? SAMSUNG_BUDS_TITLE : data.name) : "Commercial";
 
   return (
-    <WorkGallery title={title} detail>
+    <ProjectPage
+      title={title}
+      category="Commercial"
+      after={data && (
+        <Content>
+          {!data.embed?.html && <Status>This video is currently unavailable.</Status>}
+          {data.description && <Description>{data.description}</Description>}
+          {isSamsungMain && extras.map((video, index) => (
+            <Player key={video.uri || index} video={video} />
+          ))}
+        </Content>
+      )}
+    >
       {data === undefined ? (
         <Status role="status">Loading video…</Status>
       ) : data === null ? (
         <Status role="status">This video could not be loaded.</Status>
       ) : (
-        <Content>
-          <Player video={data} />
-          <StillGallery key={id} title={title} stills={getStills(id || "", data)} aspectRatio={curatedStills[id || ""] ? 16 / 9 : getRatio(data)} />
-          {isSamsungMain && extras.map((video, index) => (
-            <Player key={video.uri || index} video={video} />
-          ))}
-          {data.description && <Description>{data.description}</Description>}
-        </Content>
+        <ProjectViewer
+          key={id}
+          title={title}
+          poster={getPoster(data)}
+          stills={getStills(id || "")}
+          video={data.embed?.html ? <Player video={data} fill autoPlay /> : undefined}
+          aspectRatio={getRatio(data)}
+        />
       )}
-      <Back to="/commercial">← All commercial work</Back>
-    </WorkGallery>
+    </ProjectPage>
   );
 };
 
@@ -112,6 +137,7 @@ const Content = styled.div`
   gap: clamp(24px, 4vw, 60px);
   align-items: center;
   width: 100%;
+  margin-top: clamp(20px, 3vw, 48px);
 `;
 
 const VimeoEmbed = styled.div`
@@ -120,7 +146,9 @@ const VimeoEmbed = styled.div`
   aspect-ratio: var(--video-ratio);
   background: #101010;
   overflow: hidden;
-  > div {
+  &[data-fill="true"] { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; }
+  &[data-fill="true"] > div { width: 100% !important; }
+  .original-embed, .original-embed > div {
     position: absolute !important;
     inset: 0;
     padding: 0 !important;
@@ -136,6 +164,7 @@ const VimeoEmbed = styled.div`
   }
   @media (max-width: 620px) {
     width: min(100%, calc(76vh * var(--video-ratio)));
+    &[data-fill="true"] { width: 100%; }
   }
 `;
 
@@ -153,11 +182,3 @@ const Status = styled.p`
   margin: 24px 0;
 `;
 
-const Back = styled(Link)`
-  display: inline-block;
-  color: #f5f5f3;
-  text-decoration: none;
-  margin-top: clamp(32px, 5vw, 72px);
-  padding: 10px 0;
-  &:hover, &:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
-`;
