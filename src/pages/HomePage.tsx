@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import styled from "styled-components";
 
@@ -32,7 +32,6 @@ const number = (value: number) => String(value).padStart(2, "0");
 
 const HomePage = () => {
   const [index, setIndex] = useState(0);
-  const ring = useRef<HTMLSpanElement>(null);
   const current = frames[index];
   const [playing, setPlaying] = useState(
     () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -67,16 +66,7 @@ const HomePage = () => {
       ))}
       <Link className="screen" to={`/commercial/${current.id}`}
         aria-label={`View ${current.title}`}
-        onPointerMove={(event) => {
-          const el = ring.current;
-          if (!el || event.pointerType !== "mouse") return;
-          el.style.transform = `translate3d(${event.clientX}px, ${event.clientY}px, 0)`;
-          el.dataset.visible = "true";
-        }}
-        onPointerLeave={() => ring.current?.removeAttribute("data-visible")}
-      >
-        <span ref={ring} className="ring" aria-hidden="true" />
-      </Link>
+      />
       <header>
         <h1>Byeonghwi Min<small>Director of Photography</small></h1>
         <nav aria-label="Portfolio">
@@ -190,27 +180,6 @@ const Stage = styled.main`
   a.screen:hover { opacity: 1; }
   a.screen:focus-visible { outline: 2px solid white; outline-offset: -6px; }
   header, footer { position: relative; z-index: 1; }
-  .ring { display: none; }
-  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-    .ring {
-      display: block;
-      position: absolute;
-      top: -20px;
-      left: -20px;
-      width: 38px;
-      height: 38px;
-      pointer-events: none;
-      border: 1px solid rgba(255,255,255,.8);
-      box-shadow: 0 0 8px #0002;
-      border-radius: 50%;
-      opacity: 0;
-      transition: opacity 180ms;
-    }
-    .ring[data-visible] {
-      opacity: 1;
-      transition: transform 150ms ease-out, opacity 180ms;
-    }
-  }
   footer strong {
     display: block;
     margin-top: 8px;
