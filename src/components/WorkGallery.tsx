@@ -31,19 +31,20 @@ type WorkCardProps = {
   title: string;
   src: string;
   srcSet?: string;
+  sourceSizes?: string;
   aspectRatio?: number;
   fallbackSrc?: string;
   poster?: boolean;
   wide?: boolean;
 };
 
-export const WorkCard = ({ to, title, src, srcSet, aspectRatio, fallbackSrc, poster = false, wide = false }: WorkCardProps) => (
+export const WorkCard = ({ to, title, src, srcSet, sourceSizes, aspectRatio, fallbackSrc, poster = false, wide = false }: WorkCardProps) => (
   <Card to={to}>
     <Picture data-format={poster ? "poster" : wide ? "wide" : "still"} style={aspectRatio ? { aspectRatio } : undefined}>
       <img
         src={src}
         srcSet={srcSet}
-        sizes={srcSet ? "(max-width: 560px) 95vw, 48vw" : undefined}
+        sizes={srcSet ? sourceSizes || "(max-width: 700px) 95vw, 48vw" : undefined}
         alt=""
         loading="lazy"
         decoding="async"
