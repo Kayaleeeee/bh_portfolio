@@ -1,134 +1,122 @@
-import { Image } from "components/Image";
-import { PageContainer } from "components/PageContainer";
-import React, { useMemo } from "react";
+import React from "react";
 import styled from "styled-components";
-import { Device, getWidth } from "utils/viewPort";
+import { WorkGallery } from "components/WorkGallery";
 
-const YoutubeIcon = require("images/youtube-color-icon.svg").ReactComponent;
-const VimeoIcon = require("images/vimeo-square-icon.svg").ReactComponent;
-const InstagramIcon = require("images/instagram-icon.svg").ReactComponent;
-
-const ContactPage = () => {
-  const isMobile = useMemo(() => {
-    return getWidth() < 700;
-  }, []);
-
-  return (
-    <PageContainer>
-      <CenterContainer>
-        <NameContanier>
-          <h3>Min Byeong Hwy</h3>
-          <h1>민병휘</h1>
-        </NameContanier>
-        <IconContainer>
-          <Link
-            href="https://www.youtube.com/playlist?list=PLDBkvfvnit_xLQORwAQ5d12sQd4Y49FgO"
-            target="_blank"
-          >
-            <YoutubeIcon
-              style={{
-                width: isMobile ? "38px" : "50px",
-                fill: "#fff",
-                filter: "brightness(0) invert(1)",
-              }}
-            />
-          </Link>
-          <Link href="https://vimeo.com/user192123038" target="_blank">
-            <VimeoIcon
-              style={{ width: isMobile ? "30px" : "40px", fill: "#fff" }}
-            />
-          </Link>
-          <Link href="https://www.instagram.com/minbyeonghwi/" target="_blank">
-            <InstagramIcon
-              style={{ width: isMobile ? "30px" : "40px", fill: "#fff" }}
-            />
-          </Link>
-        </IconContainer>
-        <Email>alsqudgnl@naver.com</Email>
-        <Phone>010-3053-6549</Phone>
-        <ProfileImage
-          srcSet={require("images/profile-picture.webp")}
-          src={require("images/profile-picture.webp")}
-          alt="profile image"
-        />
-      </CenterContainer>
-    </PageContainer>
-  );
-};
+const ContactPage = () => (
+  <WorkGallery title="Contact">
+    <Profile>
+      <Portrait
+        src={require("images/profile-picture.webp")}
+        alt="Byeonghwi Min behind the camera on set"
+        width={1000}
+        height={486}
+      />
+      <About>
+        <h2>Byeonghwi Min <span lang="ko">민병휘</span></h2>
+        <p>
+          Byeonghwi Min is a director of photography working across commercials,
+          music videos and narrative films. His work explores the relationship
+          between light, space and emotion, balancing naturalistic textures
+          with carefully composed images.
+        </p>
+        <Details>
+          <div>
+            <h3>Inquiries</h3>
+            <a href="mailto:alsqudgnl@naver.com">alsqudgnl@naver.com</a>
+            <a href="tel:+821030536549">+82 10-3053-6549</a>
+          </div>
+          <div>
+            <h3>Elsewhere</h3>
+            <Social>
+              <a href="https://www.instagram.com/minbyeonghwi/" target="_blank" rel="noopener noreferrer">Instagram</a>
+              <a href="https://vimeo.com/user192123038" target="_blank" rel="noopener noreferrer">Vimeo</a>
+              <a href="https://www.youtube.com/playlist?list=PLDBkvfvnit_xLQORwAQ5d12sQd4Y49FgO" target="_blank" rel="noopener noreferrer">YouTube</a>
+            </Social>
+          </div>
+        </Details>
+      </About>
+    </Profile>
+  </WorkGallery>
+);
 
 export default ContactPage;
 
-const CenterContainer = styled.div`
-  display: flex;
-  flex-direction: column;
-  color: #fff;
-`;
-
-const NameContanier = styled.div`
-  color: #fff;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  font-size: 2rem;
-  margin-top: 3rem;
-
-  h1 {
-    margin: 0;
-    font-size: 7rem;
-  }
-
-  h3 {
-    margin: 0;
-    text-decoration: underline;
-  }
-
-  @media screen and ${Device.mobile} {
-    h1 {
-      font-size: 3rem;
-    }
-
-    h3 {
-      font-size: 1.5rem;
-    }
+const Profile = styled.section`
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(32px, 5vw, 92px);
+  @media (max-width: 850px) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 30px;
   }
 `;
 
-const IconContainer = styled.div`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 2rem;
-`;
-
-const Link = styled.a`
-  text-decoration: none;
-  margin: 0 15px;
-
-  @media screen and ${Device.mobile} {
-    margin: 0 10px;
-  }
-`;
-
-const ProfileImage = styled(Image)`
+const Portrait = styled.img`
   width: 100%;
+  height: auto;
+  display: block;
+  object-fit: contain;
 `;
 
-const Email = styled.div`
-  font-size: 2rem;
-
-  @media screen and ${Device.mobile} {
-    font-size: 1rem;
+const About = styled.div`
+  min-width: 0;
+  max-width: 640px;
+  h2 {
+    margin: 0 0 20px;
+    font: 400 clamp(25px, 2.5vw, 40px)/1.15 Georgia, serif;
+    letter-spacing: -.035em;
+  }
+  h2 span {
+    display: inline-block;
     margin-left: 10px;
+    font: 400 14px/1.4 "Helvetica Neue", Arial, sans-serif;
+    letter-spacing: 0;
+    color: #b6b6b6;
+  }
+  p {
+    margin: 0;
+    max-width: 48ch;
+    font: 400 clamp(18px, 1.35vw, 22px)/1.55 "Helvetica Neue", Arial, sans-serif;
+    letter-spacing: -.025em;
+    color: #e4e4e0;
   }
 `;
 
-const Phone = styled.div`
-  font-size: 2rem;
-  margin-bottom: 2rem;
-
-  @media screen and ${Device.mobile} {
-    font-size: 1rem;
-    margin-left: 10px;
+const Details = styled.div`
+  margin-top: clamp(24px, 2.5vw, 36px);
+  display: grid;
+  gap: 24px;
+  @media (min-width: 1200px) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
+  > div {
+    border-top: 1px solid #444;
+    padding-top: 16px;
+  }
+  h3 {
+    color: #aaa;
+    font: 400 12px/1.3 "Helvetica Neue", Arial, sans-serif;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    margin: 0 0 10px;
+  }
+  a {
+    display: block;
+    color: #f5f5f3;
+    text-decoration: none;
+    line-height: 1.7;
+    font-size: 16px;
+    overflow-wrap: anywhere;
+  }
+  a:hover, a:focus-visible {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+`;
+
+const Social = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
 `;
