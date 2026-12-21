@@ -1,136 +1,291 @@
-import React, { useRef, useState } from "react";
+import React, { ReactNode, useState } from "react";
+import { Link, NavLink } from "react-router-dom";
 import styled from "styled-components";
 
 export type Still = { src: string; fallbackSrc?: string; alt?: string };
 
-type StillGalleryProps = {
+type ProjectPageProps = {
   title: string;
-  stills: Still[];
-  aspectRatio?: number;
+  category: "Commercial" | "Film";
+  children: ReactNode;
+  after?: ReactNode;
 };
 
-export const StillGallery = ({ title, stills, aspectRatio = 16 / 9 }: StillGalleryProps) => {
-  const track = useRef<HTMLDivElement>(null);
-  const [active, setActive] = useState(0);
-
-  const goTo = (index: number) => {
-    const el = track.current;
-    if (!el) return;
-    const next = Math.max(0, Math.min(stills.length - 1, index));
-    el.scrollTo({
-      left: next * el.clientWidth,
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-    });
-  };
-
-  if (!stills.length) return null;
-
+export const ProjectPage = ({ title, category, children, after }: ProjectPageProps) => {
+  const [menuOpen, setMenuOpen] = useState(false);
   return (
-    <Gallery aria-label={title + " stills"}>
-      <Toolbar>
-        <h2>Stills</h2>
-        {stills.length > 1 && (
-          <Controls>
-            <span aria-live="polite">{String(active + 1).padStart(2, "0")} / {String(stills.length).padStart(2, "0")}</span>
-            <button type="button" aria-label="Previous still" disabled={active === 0} onClick={() => goTo(active - 1)}>←</button>
-            <button type="button" aria-label="Next still" disabled={active === stills.length - 1} onClick={() => goTo(active + 1)}>→</button>
-          </Controls>
-        )}
-      </Toolbar>
-      <Track
-        ref={track}
-        style={{ "--still-ratio": aspectRatio } as React.CSSProperties}
-        onScroll={(event) => {
-          const el = event.currentTarget;
-          if (el.clientWidth) setActive(Math.min(stills.length - 1, Math.max(0, Math.round(el.scrollLeft / el.clientWidth))));
-        }}
-      >
-        {stills.map((still, index) => (
-          <Slide key={still.src}>
-            <img
-              src={still.src}
-              alt={still.alt || title + " — still " + (index + 1)}
-              loading={index < 2 ? "eager" : "lazy"}
-              decoding="async"
-              draggable={false}
-              onError={(event) => {
-                if (still.fallbackSrc && event.currentTarget.getAttribute("src") !== still.fallbackSrc) {
-                  event.currentTarget.src = still.fallbackSrc;
-                }
-              }}
-            />
-          </Slide>
-        ))}
-      </Track>
-    </Gallery>
+    <Page>
+      <Header>
+        <Back to={category === "Film" ? "/film" : "/commercial"}>← Back</Back>
+        <Identity to="/">Byeonghwi Min<small>Director of Photography</small></Identity>
+        <MenuToggle type="button" aria-expanded={menuOpen} aria-controls="project-nav" onClick={() => setMenuOpen(open => !open)}>{menuOpen ? "Close" : "Menu"}</MenuToggle>
+        <Navigation id="project-nav" data-open={menuOpen} aria-label="Portfolio">
+          <NavLink to="/commercial">Commercial</NavLink>
+          <NavLink to="/film">Film</NavLink>
+          <NavLink to="/contacts">Contact</NavLink>
+        </Navigation>
+      </Header>
+      {children}
+      <ProjectHeading>
+        <span>{category}</span>
+        <h1>{title}</h1>
+      </ProjectHeading>
+      {after}
+    </Page>
   );
 };
 
-const Gallery = styled.section`
-  width: min(100%, 1280px);
-  margin: 0 auto;
-  min-width: 0;
-`;
+type ProjectViewerProps = {
+  title: string;
+  stills: Still[];
+  poster?: Still;
+  video?: ReactNode;
+  aspectRatio?: number;
+};
 
-const Toolbar = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 10px;
-  h2 {
-    margin: 0;
-    color: #ddd;
-    font: 400 clamp(13px, 1.2vw, 16px)/1.3 "Helvetica Neue", Arial, sans-serif;
-  }
-`;
+const StillImage = ({ still, alt, lazy = false }: { still: Still; alt: string; lazy?: boolean }) => (
+  <img src={still.src} alt={alt} loading={lazy ? "lazy" : "eager"} decoding="async" draggable={false}
+    onError={event => {
+      if (still.fallbackSrc && event.currentTarget.getAttribute("src") !== still.fallbackSrc) {
+        event.currentTarget.src = still.fallbackSrc;
+      }
+    }}
+  />
+);
 
-const Controls = styled.div`
-  display: flex;
-  align-items: center;
-  gap: clamp(8px, 1.5vw, 20px);
-  color: #b6b6b6;
-  span { font: 12px/1.2 monospace; font-variant-numeric: tabular-nums; }
-  button {
-    min-width: 44px;
-    min-height: 44px;
-    padding: 0;
-    background: transparent;
-    border: 0;
-    color: #fff;
-    font: 24px/1 Arial, sans-serif;
-    cursor: pointer;
-    transition: opacity 180ms ease;
-  }
-  button:hover:not(:disabled) { opacity: .65; }
-  button:disabled { opacity: .28; cursor: default; }
-  button:focus-visible { outline: 1px solid white; outline-offset: 2px; }
-`;
+export const ProjectViewer = ({ title, stills, poster, video, aspectRatio = 16 / 9 }: ProjectViewerProps) => {
+  const hasVideo = Boolean(video);
+  const [selected, setSelected] = useState(hasVideo ? -1 : 0);
+  const [playing, setPlaying] = useState(false);
+  const videoSelected = hasVideo && selected === -1;
+  const current = videoSelected ? poster || stills[0] : stills[selected] || poster;
+  const showRail = stills.length > 0 && (hasVideo || stills.length > 1);
 
-const Track = styled.div`
-  display: flex;
+  const choose = (index: number) => {
+    setSelected(index);
+    setPlaying(false);
+  };
+
+  return (
+    <Viewer data-rail={showRail} aria-label={title + " media"}>
+      <Stage style={{ "--stage-ratio": aspectRatio } as React.CSSProperties}>
+        {videoSelected && playing ? video : (
+          <>
+            {current && <MainImage><StillImage key={current.src} still={current} alt={current.alt || title} /></MainImage>}
+            {videoSelected && <Play type="button" onClick={() => setPlaying(true)} aria-label={"Play " + title}><span aria-hidden="true">▶</span><span>Play film</span></Play>}
+          </>
+        )}
+      </Stage>
+      {showRail && (
+        <RailSlot>
+          <Rail aria-label="Choose a still or video">
+            {hasVideo && (
+              <Thumbnail type="button" aria-label="Show video" aria-pressed={videoSelected} onClick={() => choose(-1)}>
+                {(poster || stills[0]) && <StillImage still={poster || stills[0]} alt="" lazy />}
+                <VideoBadge>▶ Video</VideoBadge>
+              </Thumbnail>
+            )}
+            {stills.map((still, index) => (
+              <Thumbnail key={still.src} type="button" aria-label={"Show still " + (index + 1)} aria-pressed={selected === index} onClick={() => choose(index)}>
+                <StillImage still={still} alt="" lazy />
+              </Thumbnail>
+            ))}
+          </Rail>
+        </RailSlot>
+      )}
+    </Viewer>
+  );
+};
+
+const Page = styled.main`
+  box-sizing: border-box;
   width: 100%;
-  aspect-ratio: var(--still-ratio);
-  max-height: 72vh;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-  &::-webkit-scrollbar { display: none; }
-  overscroll-behavior-x: contain;
+  max-width: 1900px;
+  min-height: 100vh;
+  padding: clamp(16px, 2.5vw, 38px) clamp(16px, 2.6vw, 44px) 64px;
+  margin: 0 auto;
+  color: #f5f5f3;
+  font: 14px/1.4 "Helvetica Neue", Arial, sans-serif;
 `;
 
-const Slide = styled.div`
-  flex: 0 0 100%;
+const Header = styled.header`
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: clamp(20px, 3vw, 48px);
+  a { color: inherit; text-decoration: none; }
+  @media (max-width: 760px) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 12px;
+    margin-bottom: clamp(22px, 5vw, 42px);
+  }
+`;
+
+const Back = styled(Link)`
+  white-space: nowrap;
+  padding: 10px 0;
+  &:hover { opacity: .7; }
+`;
+
+const Identity = styled(Link)`
+  font: 400 clamp(20px, 1.9vw, 31px)/1.05 Georgia, serif;
+  letter-spacing: -.035em;
+  text-align: center;
+  small { display: block; margin-top: 5px; font: 10px/1.2 "Helvetica Neue", Arial, sans-serif; letter-spacing: .06em; }
+  @media (max-width: 410px) { font-size: 18px; small { font-size: 9px; } }
+`;
+
+const Navigation = styled.nav`
+  display: flex;
+  gap: clamp(12px, 2vw, 30px);
+  a { color: #aaa; padding: 10px 0; }
+  a:hover, a[aria-current="page"] { color: #fff; }
+  @media (max-width: 760px) {
+    display: none;
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+    &[data-open="true"] { display: flex; }
+  }
+`;
+
+const MenuToggle = styled.button`
+  display: none;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 10px 0;
+  font: inherit;
+  cursor: pointer;
+  @media (max-width: 760px) { display: block; }
+`;
+
+const Viewer = styled.section`
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: clamp(8px, 1vw, 16px);
+  &[data-rail="true"] { grid-template-columns: minmax(0, 1fr) minmax(130px, 18%); }
+  @media (max-width: 760px) {
+    &[data-rail="true"] { grid-template-columns: minmax(0, 1fr); }
+  }
+`;
+
+const Stage = styled.div`
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: var(--stage-ratio);
+  max-height: calc(100vh - 150px);
+  max-height: calc(100dvh - 150px);
   min-width: 0;
+  overflow: hidden;
+  background: #101010;
+  @media (max-width: 760px) {
+    max-height: 65vh;
+    max-height: 65dvh;
+  }
+`;
+
+const MainImage = styled.div`
+  position: absolute;
+  inset: 0;
+  img { width: 100%; height: 100%; display: block; object-fit: contain; }
+`;
+
+const Play = styled.button`
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
-  justify-content: center;
-  scroll-snap-align: start;
-  img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
+  gap: 12px;
+  background: rgba(4, 4, 4, .68);
+  border: 1px solid rgba(255, 255, 255, .8);
+  color: #fff;
+  padding: 13px 20px;
+  font: 14px/1.2 "Helvetica Neue", Arial, sans-serif;
+  cursor: pointer;
+  transition: color 180ms ease, background 180ms ease;
+  &:hover, &:focus-visible { background: #f5f5f3; color: #111; }
+`;
+
+const RailSlot = styled.div`
+  position: relative;
+  min-width: 0;
+  @media (max-width: 760px) { min-height: 0; }
+`;
+
+const Rail = styled.div`
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, .8vw, 12px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: #777 transparent;
+  overscroll-behavior-y: contain;
+  @media (max-width: 760px) {
+    position: static;
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 5px;
+    scroll-snap-type: x proximity;
+    overscroll-behavior-x: contain;
+    overscroll-behavior-y: auto;
+  }
+`;
+
+const Thumbnail = styled.button`
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  flex: 0 0 auto;
+  border: 0;
+  padding: 0;
+  background: #181818;
+  cursor: pointer;
+  overflow: hidden;
+  opacity: .65;
+  transition: opacity 180ms ease;
+  img { width: 100%; height: 100%; display: block; object-fit: cover; }
+  &:hover, &:focus-visible, &[aria-pressed="true"] { opacity: 1; }
+  &[aria-pressed="true"]::after, &:focus-visible::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    box-shadow: inset 0 0 0 2px #fff;
+    pointer-events: none;
+  }
+  @media (max-width: 760px) {
+    flex: 0 0 clamp(92px, 24vw, 160px);
+    width: auto;
+    scroll-snap-align: start;
+  }
+`;
+
+const VideoBadge = styled.span`
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  color: #fff;
+  background: #000a;
+  padding: 4px 6px;
+  font-size: 10px;
+`;
+
+const ProjectHeading = styled.div`
+  margin-top: clamp(24px, 3vw, 46px);
+  span { color: #aaa; font-size: 12px; letter-spacing: .05em; }
+  h1 {
+    margin: 6px 0 0;
+    font: 400 clamp(27px, 3.3vw, 52px)/1.12 Georgia, serif;
+    letter-spacing: -.035em;
+    overflow-wrap: anywhere;
   }
 `;
