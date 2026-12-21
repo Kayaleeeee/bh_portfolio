@@ -16,8 +16,16 @@ const frames = [
     still: "2240154647-1f91ffbf7c94952f32e70228ce1c64d39f998b07290ebe7bed1124045023ad0a-d",
   },
   {
+    id: "1070415839", title: "권진아 — The Dreamest", position: "50%",
+    still: "2240162905-edfbb998d12321a009fe8344f1de4311a3f5165c551724482859f4012b521314-d",
+  },
+  {
     id: "1129473552", title: "잔나비 — 첫사랑은 안녕히", position: "50%",
     still: "2072872378-7ed3c4e74627a070a5e059db67adcd6bf6eb1785b6f00d394bd89e35e37e61ac-d",
+  },
+  {
+    id: "1154202271", title: "TXT 범규 — I Love You", position: "50%",
+    still: "2240161548-42e69c770ceb97e8c92ed863a78c25fd28b05418ca5ee718181ca43945fb3bf1-d",
   },
 ];
 const number = (value: number) => String(value).padStart(2, "0");
@@ -121,13 +129,21 @@ const Stage = styled.main`
     object-fit: cover;
   }
   .frame {
+    overflow: hidden;
     z-index: -2;
     opacity: 0;
     transition: opacity 1.2s ease-in-out;
   }
   .frame[data-active="true"] { opacity: 1; }
   .sky { display: none; }
+  /* Crop out the letterbox bars baked into the 2.35:1 bridge still. */
+  .frame[data-work="1154202271"] img {
+    top: -17%;
+    height: 134%;
+  }
   @media (max-width: 700px) and (orientation: portrait) {
+    .frame[data-work="1070415839"] img { object-position: 55% center; }
+    .frame[data-work="1154202271"] img { object-position: 34% center; }
     .frame[data-work="1129473552"] img {
       object-position: calc(50% + 15vh) center;
       object-position: calc(50% + 15dvh) center;
