@@ -102,15 +102,15 @@ export const CommercialListPage = () => {
           || sizes[sizes.length - 1];
         const src = thumbnail?.link || sizes[0]?.link || "";
         const vimeoStill = src.match(/^(https:\/\/i\.vimeocdn\.com\/video\/[^/?]+)_\d+(?:x\d+)?(?:\?.*)?$/);
-        const portrait = ratio <= 1;
-        const srcSet = !portrait && vimeoStill && /_480x270(?:\?|$)/.test(src)
-          ? `${src} 480w, ${vimeoStill[1]}_960 960w, ${vimeoStill[1]}_1280 1280w`
+        const stillBase = vimeoStill?.[1];
+        const srcSet = stillBase
+          ? [480, 768, 960, 1280, 1920].map((width) => `${stillBase}_${width} ${width}w`).join(", ")
           : undefined;
         return {
           id,
           title: id === SAMSUNG_MAIN_ID ? SAMSUNG_BUDS_TITLE : portfolio.name,
-          src: portrait && vimeoStill ? `${vimeoStill[1]}_960` : src,
-          fallbackSrc: portrait && vimeoStill ? src : undefined,
+          src: stillBase ? `${stillBase}_960` : src,
+          fallbackSrc: stillBase ? src : undefined,
           srcSet,
           ratio,
         };
@@ -141,17 +141,21 @@ export const CommercialListPage = () => {
                 "--work-width": `${row.width}%`,
               } as React.CSSProperties}
             >
-              {row.cards.map((card) => (
-                <WorkCard
+              {row.cards.map((card) => {
+                const rowRatio = row.cards.reduce((sum, item) => sum + item.ratio, 0);
+                const desktopShare = row.width * card.ratio / rowRatio;
+                const sourceSizes = `(max-width: 700px) calc(100vw - 32px), (max-width: 1800px) ${desktopShare.toFixed(2)}vw, ${Math.ceil(1800 * desktopShare / 100)}px`;
+                return <WorkCard
                   key={card.id}
                   to={`/commercial/${card.id}`}
                   title={card.title}
                   src={card.src}
                   srcSet={card.srcSet}
+                  sourceSizes={sourceSizes}
                   aspectRatio={card.ratio}
                   fallbackSrc={card.fallbackSrc}
-                />
-              ))}
+                />;
+              })}
             </Row>
           ))}
         </Rows>
