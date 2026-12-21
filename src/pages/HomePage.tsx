@@ -12,8 +12,8 @@ const frames = [
     still: "2240121261-7d7615aac1e12fd1cfb870836c1ae0a4213efae4433be9838c5f8370816d611f-d",
   },
   {
-    id: "1223362629", title: "LEEMAKE — Gathering the Pieces", position: "32%",
-    still: "2196561292-e0876cc1f0a216ff4a36018c10079b861389c743264da59fcf817006d8a6dfb2-d",
+    id: "1089015770", title: "KILIAN PARIS X CHA JOOYOUNG", position: "63%",
+    still: "2240154647-1f91ffbf7c94952f32e70228ce1c64d39f998b07290ebe7bed1124045023ad0a-d",
   },
   {
     id: "1129473552", title: "잔나비 — 첫사랑은 안녕히", position: "50%",
