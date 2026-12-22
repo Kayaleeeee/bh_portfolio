@@ -111,10 +111,10 @@ export const CommercialDetailPage = () => {
     <ProjectPage
       title={title}
       category="Commercial"
+      description={data?.description}
       after={data && (
         <Content>
           {!data.embed?.html && <Status>This video is currently unavailable.</Status>}
-          {data.description && <Description>{data.description}</Description>}
           {isSamsungMain && extrasLoaded && extras.filter(video => video.embed?.html).length < SAMSUNG_FILTER_LIST.length && <Status>Some videos could not be loaded. Please try refreshing.</Status>}
         </Content>
       )}
@@ -179,15 +179,6 @@ const VimeoEmbed = styled.div`
     width: min(100%, calc(76vh * var(--video-ratio)));
     &[data-fill="true"] { width: auto; }
   }
-`;
-
-const Description = styled.div`
-  width: min(100%, 1280px);
-  color: #d1d1cf;
-  font-size: clamp(14px, 1.1vw, 17px);
-  line-height: 1.65;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
 `;
 
 const Status = styled.p`

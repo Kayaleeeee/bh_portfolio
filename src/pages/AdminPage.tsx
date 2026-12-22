@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import styled from "styled-components";
-import { AdminSession, HomeFrame, parseHome, parseStills, readContent, saveContent, signIn, signOut, uploadStill } from "apis/portfolioAdmin";
+import { AdminSession, Credit, HomeFrame, parseCredits, parseHome, parseStills, readContent, saveContent, signIn, signOut, uploadStill } from "apis/portfolioAdmin";
 import { getVimeoDataList } from "apis/vimeo";
 import { defaultCommercialStills, defaultHomeFrames } from "pages/portfolioDefaults";
 import { getFilmData } from "pages/Film/data";
@@ -59,7 +59,7 @@ export default function AdminPage() {
 function Workspace({ session, onLogout }: { session: AdminSession; onLogout: () => void }) {
   const [works, setWorks] = useState<Work[]>(fallbackWorks);
   const [workStatus, setWorkStatus] = useState("비메오 작품 불러오는 중…");
-  const [mode, setMode] = useState<"images" | "home">("images");
+  const [mode, setMode] = useState<"images" | "credits" | "home">("images");
   const [selected, setSelected] = useState("commercial:1129473552");
   const [search, setSearch] = useState("");
   const [dirty, setDirty] = useState(false);
@@ -106,9 +106,10 @@ function Workspace({ session, onLogout }: { session: AdminSession; onLogout: () 
     <h1>포트폴리오 관리</h1>
     <Tabs>
       <button className={mode === "images" ? "selected" : ""} onClick={() => change(() => setMode("images"))} disabled={editing}>작품 스틸</button>
+      <button className={mode === "credits" ? "selected" : ""} onClick={() => change(() => setMode("credits"))} disabled={editing}>작품 크레딧</button>
       <button className={mode === "home" ? "selected" : ""} onClick={() => change(() => setMode("home"))} disabled={editing}>Selected Work</button>
     </Tabs>
-    {mode === "images" ? <Layout>
+    {mode !== "home" ? <Layout>
       <Sidebar>
         <label>작품 검색<input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="작품명" /></label>
         {workStatus && <p role="status" className="hint">{workStatus}</p>}
@@ -118,7 +119,7 @@ function Workspace({ session, onLogout }: { session: AdminSession; onLogout: () 
           </button>
         )}</WorkList>
       </Sidebar>
-      <StillEditor key={workKey(selectedWork)} work={selectedWork} session={session} onDirty={setDirty} onBusy={setEditing} />
+      {mode === "images" ? <StillEditor key={workKey(selectedWork)} work={selectedWork} session={session} onDirty={setDirty} onBusy={setEditing} /> : <CreditsEditor key={workKey(selectedWork)} work={selectedWork} session={session} onDirty={setDirty} onBusy={setEditing} />}
     </Layout> : <HomeEditor key="home" works={works} workStatus={workStatus} session={session} onDirty={setDirty} onBusy={setEditing} />}
   </Shell>;
 }
@@ -170,6 +171,51 @@ function StillEditor({ work, session, onDirty, onBusy }: EditorProps & { work: W
       <div className="actions"><span>{i + 1}</span><button aria-label="앞으로" disabled={busy || i === 0} onClick={() => update(move(images, i, i - 1))}>←</button><button aria-label="뒤로" disabled={busy || i === images.length - 1} onClick={() => update(move(images, i, i + 1))}>→</button><button disabled={busy} onClick={() => update(images.filter((_, n) => n !== i))}>제거</button></div>
     </li>)}</ImageGrid>
     {ready && !images.length && <p className="hint">아직 등록된 스틸이 없어요. 사진을 추가하세요.</p>}
+    <p className="status" role="status">{status}</p>
+  </Editor>;
+}
+
+function CreditsEditor({ work, session, onDirty, onBusy }: EditorProps & { work: Work }) {
+  const { category, id } = work;
+  const [credits, setCredits] = useState<Credit[]>([]);
+  const [ready, setReady] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState("불러오는 중…");
+  useEffect(() => {
+    let active = true;
+    readContent("credits:" + category + ":" + id).then(value => {
+      if (!active) return;
+      const parsed = parseCredits(value);
+      if (value !== null && parsed === null) throw new Error("저장된 크레딧을 확인할 수 없습니다.");
+      setCredits(parsed ?? []); setReady(true);
+      setStatus(parsed === null ? "크레딧을 직접 추가해 주세요. 저장 전까지는 기존 설명이 표시됩니다." : "");
+    }).catch(error => { if (active) setStatus(message(error)); });
+    return () => { active = false; };
+  }, [category, id]);
+  const update = (next: Credit[]) => { setCredits(next); onDirty(true); setStatus("저장하지 않은 변경사항"); };
+  return <Editor>
+    <EditorTop>
+      <div><h2>{work.title}</h2><a href={"/" + category + "/" + id} target="_blank" rel="noreferrer">현재 작품 페이지 ↗</a></div>
+      <button className="primary" disabled={!ready || busy} onClick={async () => {
+        const clean = credits.map(row => ({ role: row.role.trim(), name: row.name.trim() }));
+        if (!parseCredits(clean)) { setStatus("모든 행에 직책과 이름을 입력하거나 빈 행을 삭제해 주세요."); return; }
+        setBusy(true); onBusy(true); setStatus("저장 중…");
+        try {
+          await saveContent("credits:" + category + ":" + id, clean, session);
+          setCredits(clean); onDirty(false); setStatus("저장 완료. 프리뷰에 반영됐어요.");
+        } catch (error) { setStatus(message(error)); }
+        finally { setBusy(false); onBusy(false); }
+      }}>크레딧 저장</button>
+    </EditorTop>
+    <p className="hint">Director, Creative Director 등 직책과 이름을 자유롭게 입력하세요. 저장하면 기존 비메오 설명 대신 크레딧이 표시돼요.</p>
+    <CreditEditorList>
+      {credits.map((row, i) => <li key={i}>
+        <label>직책<input type="text" maxLength={120} placeholder="예: Director" value={row.role} disabled={busy} onChange={e => update(credits.map((item, n) => n === i ? { ...item, role: e.target.value } : item))} /></label>
+        <label>이름<input type="text" maxLength={300} placeholder="이름 또는 회사명" value={row.name} disabled={busy} onChange={e => update(credits.map((item, n) => n === i ? { ...item, name: e.target.value } : item))} /></label>
+        <div className="actions"><button type="button" aria-label={String(i + 1) + "번 위로"} disabled={busy || i === 0} onClick={() => update(move(credits, i, i - 1))}>↑</button><button type="button" aria-label={String(i + 1) + "번 아래로"} disabled={busy || i === credits.length - 1} onClick={() => update(move(credits, i, i + 1))}>↓</button><button type="button" disabled={busy} onClick={() => update(credits.filter((_, n) => n !== i))}>삭제</button></div>
+      </li>)}
+    </CreditEditorList>
+    <button type="button" disabled={!ready || busy || credits.length >= 40} onClick={() => update([...credits, { role: "", name: "" }])}>+ 직책 추가</button>
     <p className="status" role="status">{status}</p>
   </Editor>;
 }
@@ -272,3 +318,10 @@ const Preview = styled.div`display:grid;gap:8px;margin-bottom:16px;img{width:100
 const HomePreview = styled.div`display:grid;grid-template-columns: minmax(0,3fr) minmax(0,1fr);gap:15px;margin:20px 0;small{display:block;color:#aaa;}img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#000;}div:nth-child(2) img{aspect-ratio:9/16;max-height:390px;}`;
 const AddRow = styled.div`display:flex;gap:8px;margin:16px 0;select{flex:1;min-width:0;}`;
 const FrameList = styled.ul`list-style:none;margin:0;padding:0;display:grid;gap:10px;li{display:grid;grid-template-columns:minmax(120px, 37%) minmax(0,1fr);gap:12px;padding:10px;background:#1a1a1a;border:1px solid #333;}.frame-image{padding:0;border:0;background:none;align-self:start;}.frame-image img{width:100%;aspect-ratio:16/9;object-fit:contain;display:block;}.frame-fields{display:grid;gap:5px;min-width:0;}@media(max-width:540px){li{grid-template-columns:minmax(0,1fr);}}`;
+
+const CreditEditorList = styled.ol`
+  list-style: none; padding: 0; margin: 20px 0; display: grid; gap: 12px;
+  li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: 12px; align-items: end; padding: 12px; background: #1a1a1a; border: 1px solid #333; }
+  .actions { padding-bottom: 1px; }
+  @media (max-width: 620px) { li { grid-template-columns: minmax(0, 1fr); } }
+`;

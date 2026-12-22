@@ -72,3 +72,14 @@ export async function uploadStill(file: File, session: AdminSession): Promise<st
   }, session.access_token);
   return publicStillBase + path;
 }
+
+export type Credit = { role: string; name: string };
+export function parseCredits(value: unknown[] | null): Credit[] | null {
+  if (!value || value.length > 40) return null;
+  return value.every(item => {
+    if (!item || typeof item !== "object") return false;
+    const credit = item as Credit;
+    return typeof credit.role === "string" && credit.role.trim().length > 0 && credit.role.length <= 120 &&
+      typeof credit.name === "string" && credit.name.trim().length > 0 && credit.name.length <= 300;
+  }) ? value as Credit[] : null;
+}
