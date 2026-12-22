@@ -77,6 +77,7 @@ export const CommercialDetailPage = () => {
   const [result, setResult] = useState<{ id: string; video: VimeoVideo | null }>();
   const [storedStills, setStoredStills] = useState<{ id: string; values: string[] }>();
   const [extras, setExtras] = useState<VimeoVideo[]>([]);
+  const [extrasLoaded, setExtrasLoaded] = useState(false);
   const isSamsungMain = id === SAMSUNG_MAIN_ID;
   const data = result?.id === id ? result?.video : undefined;
 
@@ -85,6 +86,7 @@ export const CommercialDetailPage = () => {
     window.scrollTo(0, 0);
     let active = true;
     setExtras([]);
+    setExtrasLoaded(false);
     readContent("commercial:" + id).then(value => {
       const values = parseStills(value);
       if (active && values) setStoredStills({ id, values });
@@ -94,7 +96,10 @@ export const CommercialDetailPage = () => {
     });
     if (isSamsungMain) {
       Promise.all(SAMSUNG_FILTER_LIST.map(fetchVideo)).then((videos) => {
-        if (active) setExtras(videos.filter((video): video is VimeoVideo => video !== null));
+        if (active) {
+          setExtras(videos.filter((video): video is VimeoVideo => video !== null));
+          setExtrasLoaded(true);
+        }
       });
     }
     return () => { active = false; };
@@ -110,9 +115,7 @@ export const CommercialDetailPage = () => {
         <Content>
           {!data.embed?.html && <Status>This video is currently unavailable.</Status>}
           {data.description && <Description>{data.description}</Description>}
-          {isSamsungMain && extras.map((video, index) => (
-            <Player key={video.uri || index} video={video} />
-          ))}
+          {isSamsungMain && extrasLoaded && extras.filter(video => video.embed?.html).length < SAMSUNG_FILTER_LIST.length && <Status>Some videos could not be loaded. Please try refreshing.</Status>}
         </Content>
       )}
     >
@@ -128,6 +131,13 @@ export const CommercialDetailPage = () => {
           stills={(storedStills && storedStills.id === id ? storedStills.values : defaultCommercialStills[id || ""] || []).map(src => ({ src }))}
           video={data.embed?.html ? <Player video={data} fill autoPlay /> : undefined}
           aspectRatio={getRatio(data)}
+          extraVideos={isSamsungMain ? extras.filter(video => video.embed?.html).map((video, index) => ({
+            id: video.uri || String(index),
+            title: video.name,
+            poster: getPoster(video),
+            video: <Player key={video.uri || index} video={video} fill autoPlay />,
+            aspectRatio: getRatio(video),
+          })) : undefined}
         />
       )}
     </ProjectPage>
@@ -149,7 +159,7 @@ const VimeoEmbed = styled.div`
   aspect-ratio: var(--video-ratio);
   background: #101010;
   overflow: hidden;
-  &[data-fill="true"] { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; }
+  &[data-fill="true"] { position: absolute; inset: 0; margin: auto; width: auto; height: 100%; max-width: 100%; aspect-ratio: var(--video-ratio); }
   &[data-fill="true"] > div { width: 100% !important; }
   .original-embed, .original-embed > div {
     position: absolute !important;
@@ -167,7 +177,7 @@ const VimeoEmbed = styled.div`
   }
   @media (max-width: 620px) {
     width: min(100%, calc(76vh * var(--video-ratio)));
-    &[data-fill="true"] { width: 100%; }
+    &[data-fill="true"] { width: auto; }
   }
 `;
 
