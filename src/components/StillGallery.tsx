@@ -1,5 +1,6 @@
-import React, { ReactNode, useState } from "react";
-import { Link, NavLink } from "react-router-dom";
+import React, { ReactNode, useEffect, useState } from "react";
+import { Credit, parseCredits, readContent } from "apis/portfolioAdmin";
+import { Link, NavLink, useParams } from "react-router-dom";
 import styled from "styled-components";
 
 export type Still = { src: string; fallbackSrc?: string; alt?: string };
@@ -9,9 +10,23 @@ type ProjectPageProps = {
   category: "Commercial" | "Film";
   children: ReactNode;
   after?: ReactNode;
+  description?: string;
 };
 
-export const ProjectPage = ({ title, category, children, after }: ProjectPageProps) => {
+export const ProjectPage = ({ title, category, children, after, description }: ProjectPageProps) => {
+  const { id } = useParams();
+  const [savedCredits, setSavedCredits] = useState<{ key: string; value: Credit[] }>();
+  const creditKey = "credits:" + category.toLowerCase() + ":" + (id || "");
+  useEffect(() => {
+    if (!id) return;
+    let active = true;
+    readContent(creditKey).then(value => {
+      const credits = parseCredits(value);
+      if (active && credits !== null) setSavedCredits({ key: creditKey, value: credits });
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [id, creditKey]);
+  const credits = savedCredits && savedCredits.key === creditKey ? savedCredits.value : null;
   const [menuOpen, setMenuOpen] = useState(false);
   return (
     <Page>
@@ -30,6 +45,14 @@ export const ProjectPage = ({ title, category, children, after }: ProjectPagePro
         <span>{category}</span>
         <h1>{title}</h1>
       </ProjectHeading>
+      {credits !== null ? (
+        credits.length > 0 && <Credits aria-label="Credits">
+          <h2>Credits</h2>
+          <dl>{credits.map((credit, index) => (
+            <CreditRow key={index}><dt>{credit.role}</dt><dd>{credit.name}</dd></CreditRow>
+          ))}</dl>
+        </Credits>
+      ) : description && <Description>{description}</Description>}
       {after}
     </Page>
   );
@@ -295,12 +318,40 @@ const VideoBadge = styled.span`
 `;
 
 const ProjectHeading = styled.div`
-  margin-top: clamp(24px, 3vw, 46px);
+  margin-top: clamp(32px, 4vw, 64px);
   span { color: #aaa; font-size: 12px; letter-spacing: .05em; }
   h1 {
     margin: 6px 0 0;
-    font: 400 clamp(27px, 3.3vw, 52px)/1.12 Georgia, serif;
+    font: 700 clamp(36px, 6vw, 96px)/1.05 "Helvetica Neue", Arial, sans-serif;
     letter-spacing: -.035em;
     overflow-wrap: anywhere;
   }
+`;
+
+const Credits = styled.section`
+  margin-top: clamp(56px, 7vw, 110px);
+  h2 { margin: 0 0 clamp(24px, 3vw, 44px); font: 600 clamp(25px, 3vw, 44px)/1.15 "Helvetica Neue", Arial, sans-serif; }
+  dl { margin: 0; }
+`;
+
+const CreditRow = styled.div`
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  border-bottom: 1px solid #3a3a3a;
+  padding: clamp(15px, 1.7vw, 24px) 0;
+  font-size: clamp(14px, 1.35vw, 20px);
+  line-height: 1.4;
+  dt { color: #999; overflow-wrap: anywhere; }
+  dd { margin: 0; color: #f5f5f3; text-align: right; white-space: pre-wrap; overflow-wrap: anywhere; }
+  @media (max-width: 500px) { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 12px; }
+`;
+
+const Description = styled.div`
+  margin-top: clamp(32px, 4vw, 60px);
+  color: #d1d1cf;
+  font-size: clamp(14px, 1.1vw, 17px);
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 `;
