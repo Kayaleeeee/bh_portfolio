@@ -1,21 +1,27 @@
 import React, { useEffect, useRef } from "react";
 import { BrowserRouter } from "react-router-dom";
 import { Navigation } from "router";
-import styled from "styled-components";
+import styled, { createGlobalStyle } from "styled-components";
 
 function App() {
   const ring = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
-    const hide = () => ring.current?.removeAttribute("data-visible");
+    const hide = () => {
+      ring.current?.removeAttribute("data-visible");
+      document.body.removeAttribute("data-custom-cursor");
+    };
     const move = (event: PointerEvent) => {
       const el = ring.current;
-      if (!el || event.pointerType !== "mouse") {
+      const target = event.target;
+      const nativeTarget = target instanceof Element && target.closest("input, textarea, select, [contenteditable]:not([contenteditable=\"false\"]), iframe");
+      if (!el || event.pointerType !== "mouse" || !window.matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)").matches || nativeTarget || window.location.pathname.startsWith("/admin")) {
         hide();
         return;
       }
       el.style.transform = `translate3d(${event.clientX}px, ${event.clientY}px, 0)`;
       el.dataset.visible = "true";
+      document.body.dataset.customCursor = "true";
     };
     const leave = (event: PointerEvent) => {
       if (!event.relatedTarget || event.relatedTarget instanceof HTMLIFrameElement) hide();
@@ -40,7 +46,8 @@ function App() {
           <Navigation />
         </AppContainer>
       </BrowserRouter>
-      <CursorRing ref={ring} aria-hidden="true" />
+      <CursorStyle />
+      <CursorDot ref={ring} aria-hidden="true" />
     </div>
   );
 }
@@ -56,17 +63,23 @@ const AppContainer = styled.div`
   padding: 0;
 `;
 
-const CursorRing = styled.span`
+const CursorStyle = createGlobalStyle`
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    body[data-custom-cursor="true"], body[data-custom-cursor="true"] * { cursor: none !important; }
+  }
+`;
+
+const CursorDot = styled.span`
   display: none;
   @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
     display: block;
     box-sizing: border-box;
     position: fixed;
-    top: -12px;
-    left: -12px;
-    width: 24px;
-    height: 24px;
-    border: 1px solid #fff;
+    top: -5px;
+    left: -5px;
+    width: 10px;
+    height: 10px;
+    background: #fff;
     border-radius: 50%;
     box-shadow: 0 0 3px #0005;
     pointer-events: none;
@@ -75,7 +88,7 @@ const CursorRing = styled.span`
     transition: opacity 120ms ease;
     &[data-visible="true"] {
       opacity: 1;
-      transition: transform 120ms ease-out, opacity 120ms ease;
+      transition: opacity 120ms ease;
     }
   }
 `;
