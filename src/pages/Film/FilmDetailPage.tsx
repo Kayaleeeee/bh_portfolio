@@ -1,69 +1,42 @@
-import { PageContainer } from "components/PageContainer";
-import React, { useMemo } from "react";
+import { parseStills, readContent } from "apis/portfolioAdmin";
+import { ProjectPage, ProjectViewer } from "components/StillGallery";
+import React, { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import styled from "styled-components";
-import { Device } from "utils/viewPort";
 import { getFilmData } from "./data";
 
 export const FilmDetailPage = () => {
   const { id } = useParams();
+  const filmData = useMemo(() => getFilmData(Number(id)), [id]);
 
-  const filmData = useMemo(() => {
-    return getFilmData(Number(id));
+  const [storedStills, setStoredStills] = useState<{ id: string; values: string[] }>();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    if (!id) return;
+    let active = true;
+    readContent("film:" + id).then(value => {
+      const values = parseStills(value);
+      if (active && values) setStoredStills({ id, values });
+    }).catch(() => {});
+    return () => { active = false; };
   }, [id]);
 
   return (
-    <PageContainer>
-      {!filmData ? (
-        <></>
+    <ProjectPage title={filmData?.title || "Film"} category="Film">
+      {filmData ? (
+        <ProjectViewer
+          key={id}
+          title={filmData.title}
+          stills={(storedStills && storedStills.id === id ? storedStills.values : filmData.sceenImageSrcList.map(imageSource => require(`images/film${imageSource}`))).map(src => ({ src }))}
+        />
       ) : (
-        <Wrapper>
-          <Title>{filmData.title}</Title>
-          <ImageList>
-            {filmData.sceenImageSrcList.map((imageSource) => {
-              return (
-                <Image
-                  key={imageSource}
-                  src={require(`images/film${imageSource}`)}
-                />
-              );
-            })}
-          </ImageList>
-        </Wrapper>
+        <Status>This film could not be found.</Status>
       )}
-    </PageContainer>
+    </ProjectPage>
   );
 };
 
-const Wrapper = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  font-family: "Nanum Myeongjo", serif;
+const Status = styled.p`
+  color: #b6b6b6;
 `;
 
-const Title = styled.div`
-  color: white;
-  font-size: 2rem;
-  margin-bottom: 2rem;
-  font-wright: 400;
-
-  @media screen and ${Device.mobile} {
-    font-size: 1.5rem;
-    margin: 0 0.5rem 2rem 0.5rem;
-  }
-`;
-
-const ImageList = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-`;
-
-const Image = styled.img`
-  max-width: 1024px;
-  width: 100%;
-  margin-bottom: 2rem;
-`;
