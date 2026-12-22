@@ -35,12 +35,15 @@ export const ProjectPage = ({ title, category, children, after }: ProjectPagePro
   );
 };
 
+export type ExtraVideo = { id: string; title: string; poster?: Still; video: ReactNode; aspectRatio: number };
+
 type ProjectViewerProps = {
   title: string;
   stills: Still[];
   poster?: Still;
   video?: ReactNode;
   aspectRatio?: number;
+  extraVideos?: ExtraVideo[];
 };
 
 const StillImage = ({ still, alt, lazy = false }: { still: Still; alt: string; lazy?: boolean }) => (
@@ -53,13 +56,18 @@ const StillImage = ({ still, alt, lazy = false }: { still: Still; alt: string; l
   />
 );
 
-export const ProjectViewer = ({ title, stills, poster, video, aspectRatio = 16 / 9 }: ProjectViewerProps) => {
+export const ProjectViewer = ({ title, stills, poster, video, aspectRatio = 16 / 9, extraVideos = [] }: ProjectViewerProps) => {
   const hasVideo = Boolean(video);
   const [selected, setSelected] = useState(hasVideo ? -1 : 0);
   const [playing, setPlaying] = useState(false);
-  const videoSelected = hasVideo && selected === -1;
-  const current = videoSelected ? poster || stills[0] : stills[selected] || poster;
-  const showRail = stills.length > 0 && (hasVideo || stills.length > 1);
+  const primarySelected = hasVideo && selected === -1;
+  const extraSelected = selected <= -2 ? extraVideos[-selected - 2] : undefined;
+  const videoSelected = primarySelected || Boolean(extraSelected);
+  const current = extraSelected ? extraSelected.poster : primarySelected ? poster || stills[0] : stills[selected] || poster;
+  const selectedVideo = extraSelected ? extraSelected.video : video;
+  const selectedTitle = extraSelected ? extraSelected.title : title;
+  const selectedRatio = extraSelected ? extraSelected.aspectRatio : aspectRatio;
+  const showRail = extraVideos.length > 0 || (stills.length > 0 && (hasVideo || stills.length > 1));
 
   const choose = (index: number) => {
     setSelected(index);
@@ -68,11 +76,11 @@ export const ProjectViewer = ({ title, stills, poster, video, aspectRatio = 16 /
 
   return (
     <Viewer data-rail={showRail} aria-label={title + " media"}>
-      <Stage style={{ "--stage-ratio": aspectRatio } as React.CSSProperties}>
-        {videoSelected && playing ? video : (
+      <Stage style={{ "--stage-ratio": selectedRatio } as React.CSSProperties}>
+        {videoSelected && playing ? selectedVideo : (
           <>
-            {current && <MainImage><StillImage key={current.src} still={current} alt={current.alt || title} /></MainImage>}
-            {videoSelected && <Play type="button" onClick={() => setPlaying(true)} aria-label={"Play " + title}><span aria-hidden="true">▶</span><span>Play film</span></Play>}
+            {current && <MainImage><StillImage key={current.src} still={current} alt={current.alt || selectedTitle} /></MainImage>}
+            {videoSelected && <Play type="button" onClick={() => setPlaying(true)} aria-label={"Play " + selectedTitle}><span aria-hidden="true">▶</span><span>Play film</span></Play>}
           </>
         )}
       </Stage>
@@ -80,11 +88,17 @@ export const ProjectViewer = ({ title, stills, poster, video, aspectRatio = 16 /
         <RailSlot>
           <Rail aria-label="Choose a still or video">
             {hasVideo && (
-              <Thumbnail type="button" aria-label="Show video" aria-pressed={videoSelected} onClick={() => choose(-1)}>
+              <Thumbnail type="button" data-video="true" aria-label="Show video" aria-pressed={primarySelected} onClick={() => choose(-1)}>
                 {(poster || stills[0]) && <StillImage still={poster || stills[0]} alt="" lazy />}
                 <VideoBadge>▶ Video</VideoBadge>
               </Thumbnail>
             )}
+            {extraVideos.map((item, index) => (
+              <Thumbnail key={item.id} type="button" data-video="true" aria-label={"Show video: " + item.title} aria-pressed={selected === -index - 2} onClick={() => choose(-index - 2)}>
+                {item.poster && <StillImage still={item.poster} alt="" lazy />}
+                <VideoBadge>▶ Video {index + 2}</VideoBadge>
+              </Thumbnail>
+            ))}
             {stills.map((still, index) => (
               <Thumbnail key={still.src} type="button" aria-label={"Show still " + (index + 1)} aria-pressed={selected === index} onClick={() => choose(index)}>
                 <StillImage still={still} alt="" lazy />
@@ -254,6 +268,7 @@ const Thumbnail = styled.button`
   opacity: .65;
   transition: opacity 180ms ease;
   img { width: 100%; height: 100%; display: block; object-fit: cover; }
+  &[data-video="true"] img { object-fit: contain; }
   &:hover, &:focus-visible, &[aria-pressed="true"] { opacity: 1; }
   &[aria-pressed="true"]::after, &:focus-visible::after {
     content: "";
