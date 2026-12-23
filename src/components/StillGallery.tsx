@@ -103,7 +103,7 @@ export const ProjectViewer = ({ title, stills, poster, video, aspectRatio = 16 /
         {videoSelected && playing ? selectedVideo : (
           <>
             {current && <MainImage><StillImage key={current.src} still={current} alt={current.alt || selectedTitle} /></MainImage>}
-            {videoSelected && <Play type="button" onClick={() => setPlaying(true)} aria-label={"Play " + selectedTitle} />}
+            {videoSelected && <Play type="button" onClick={() => setPlaying(true)} aria-label={"Play " + selectedTitle}><span aria-hidden="true">▶</span></Play>}
           </>
         )}
       </Stage>
@@ -242,6 +242,19 @@ const Play = styled.button`
   border: 0;
   background: transparent;
   cursor: pointer;
+  span {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 44px;
+    height: 44px;
+    padding-left: 3px;
+    margin: auto;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, .52);
+    color: #fff;
+    font-size: 15px;
+  }
   &:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
 `;
 
