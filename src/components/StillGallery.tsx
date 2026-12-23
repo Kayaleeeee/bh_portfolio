@@ -103,7 +103,7 @@ export const ProjectViewer = ({ title, stills, poster, video, aspectRatio = 16 /
         {videoSelected && playing ? selectedVideo : (
           <>
             {current && <MainImage><StillImage key={current.src} still={current} alt={current.alt || selectedTitle} /></MainImage>}
-            {videoSelected && <Play type="button" onClick={() => setPlaying(true)} aria-label={"Play " + selectedTitle}><span aria-hidden="true">▶</span><span>Play film</span></Play>}
+            {videoSelected && <Play type="button" onClick={() => setPlaying(true)} aria-label={"Play " + selectedTitle}><span aria-hidden="true">▶</span></Play>}
           </>
         )}
       </Stage>
@@ -233,19 +233,29 @@ const MainImage = styled.div`
 `;
 
 const Play = styled.button`
-  position: relative;
+  position: absolute;
+  inset: 0;
   z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  background: rgba(4, 4, 4, .68);
-  border: 1px solid rgba(255, 255, 255, .8);
-  color: #fff;
-  padding: 13px 20px;
-  font: 14px/1.2 "Helvetica Neue", Arial, sans-serif;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
   cursor: pointer;
-  transition: color 180ms ease, background 180ms ease;
-  &:hover, &:focus-visible { background: #f5f5f3; color: #111; }
+  span {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 44px;
+    height: 44px;
+    padding-left: 3px;
+    margin: auto;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, .52);
+    color: #fff;
+    font-size: 15px;
+  }
+  &:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
 `;
 
 const RailSlot = styled.div`
